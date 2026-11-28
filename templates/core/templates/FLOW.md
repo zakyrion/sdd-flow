@@ -10,14 +10,16 @@
 
 ```clojure
 {:task :task-id
+ :operation ^:optional ?
  :why "broader intent this local task serves"
  :goal "single local capability"
  :path #{:direct :cascade}
- :when ^:optional "runtime trigger or phase"
+ :when ^:optional ?
  :where ?
  :off-limits ?
  :pattern ^:optional PatternName
  :exemplars ^:optional #{:patterns :templates :live-code :none}
+ :standing-decided ^:optional ?
  :decided ?
  :do ?
  :skip ?
@@ -102,6 +104,7 @@
 # Progress
 
 ```clojure
+;; closed key set — never append per-item diary keys here
 {:status :active
  :completed #{}
  :current ?

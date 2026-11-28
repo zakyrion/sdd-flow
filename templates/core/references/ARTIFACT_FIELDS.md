@@ -89,3 +89,20 @@
                     :verdict "#{:serves :plumbing :dangling :unclear}"}
    :authority "the sdd-algorithm-sketch and sdd-algorithm-lift skills define the rules; this map is the reading of the keys"})
 ```
+
+# Operation fields
+
+```clojure
+(def operation-fields
+  {:document "Flows/<OP>/OPERATION.md — coordinates sequential single-:goal sub-missions under one :why"
+   :operation "stable operation keyword identifier"
+   :standing-decided "map of cross-mission invariants promoted on sub-mission close or set at start — inherited by every subsequent sub-mission"
+   :mission-entry {:mission "keyword identifier of the sub-mission, unique in # Missions"
+                   :goal "non-empty string stating the single uniform capability of this sub-mission"
+                   :path "#{:direct :cascade} — local to this sub-mission"
+                   :status "#{:pending :active :done :dropped} — at most one :active entry in # Missions (:form/missions-shape)"
+                   :folder "active path Flows/<OP>/<MISSION> while :pending or :active"
+                   :archive "archived path Flows/Archive/<OP>/<MISSION> once :done or :dropped"}
+   :progress-keys "closed schema enforced by :form/progress-shape: #{:status :completed :current :remaining :stage :variant :mode :next :next-invocation :blocker :blocked-by :operation :active-mission :resume-context}"
+   :authority "FLOW_CONTRACT.md (def operation) and .sdd-flow/templates/OPERATION.md"})
+```

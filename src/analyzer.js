@@ -53,12 +53,14 @@ async function resolveTarget(target, documents) {
   if (stats.isDirectory()) {
     // The same folder reached through a symlink lints under one path.
     const folder = await fs.realpath(resolved);
+    const rank = (name) => (name === "OPERATION.md" ? 0 : name === "FLOW.md" ? 1 : 2);
     const names = (await fs.readdir(folder, { withFileTypes: true }))
       .filter((entry) => entry.isFile() && entry.name.endsWith(".md"))
       .map((entry) => entry.name)
       .sort((left, right) => {
-        if (left === "FLOW.md" || right === "FLOW.md") {
-          return left === "FLOW.md" ? -1 : 1;
+        const byRank = rank(left) - rank(right);
+        if (byRank !== 0) {
+          return byRank;
         }
         return left < right ? -1 : left > right ? 1 : 0;
       });
@@ -240,6 +242,7 @@ function checkMapNode(node, fence, templateMode, diagnostics) {
   }
 
   checkRegisterEntry(node, fence, diagnostics);
+  checkProgressMap(node, fence, diagnostics);
   if (!templateMode) {
     checkProvenanceEntry(node, fence, diagnostics);
     checkAlgorithmTally(node, fence, diagnostics);
@@ -487,6 +490,7 @@ function checkListNode(node, fence, diagnostics) {
 }
 
 function checkVectorNode(node, fence, diagnostics) {
+  checkMissionsVector(node, fence, templateModeOf(fence.document.path), diagnostics);
   for (const key of [":id", ":decision", ":part"]) {
     const seen = new Set();
     for (const child of node.values) {
@@ -632,6 +636,130 @@ function render(diagnostics, textMode) {
 function isPlaceholderText(text) {
   const clean = text.startsWith(":") ? text.slice(1) : text;
   return clean.length > 1 && clean.startsWith("<") && clean.endsWith(">");
+}
+
+const ALLOWED_PROGRESS_KEYS = new Set([
+  ":status",
+  ":completed",
+  ":current",
+  ":remaining",
+  ":stage",
+  ":variant",
+  ":mode",
+  ":next",
+  ":next-invocation",
+  ":blocker",
+  ":blocked-by",
+  ":operation",
+  ":active-mission",
+  ":resume-context",
+]);
+
+function checkProgressMap(node, fence, diagnostics) {
+  if (fence.heading !== "Progress") {
+    return;
+  }
+  if (
+    fieldOf(node, ":status") === null &&
+    fieldOf(node, ":resume-context") === null &&
+    fieldOf(node, ":stage") === null
+  ) {
+    return;
+  }
+  for (let index = 0; index + 1 < node.values.length; index += 2) {
+    const key = node.values[index];
+    const text = canonicalize(key);
+    if (!ALLOWED_PROGRESS_KEYS.has(text)) {
+      addDiagnostic(
+        diagnostics,
+        ":form/progress-shape",
+        fence.document.path,
+        lineOf(fence, key),
+        `key ${text} is not a # Progress field — record per-item history in # Missions or # Completed instead of a diary in # Progress`,
+      );
+    }
+  }
+}
+
+const ALLOWED_MISSION_STATUSES = new Set([":pending", ":active", ":done", ":dropped"]);
+
+function checkMissionsVector(node, fence, templateMode, diagnostics) {
+  const hasMission = node.values.some(
+    (child) => child.type === "map" && fieldOf(child, ":mission") !== null,
+  );
+  if (!hasMission) {
+    return;
+  }
+  const seenIds = new Set();
+  let activeCount = 0;
+  for (const child of node.values) {
+    if (child.type !== "map" || fieldOf(child, ":mission") === null) {
+      addDiagnostic(
+        diagnostics,
+        ":form/missions-shape",
+        fence.document.path,
+        lineOf(fence, child),
+        "every entry in a # Missions vector must be a map carrying :mission, :goal, and :status",
+      );
+      continue;
+    }
+    const missionId = fieldOf(child, ":mission");
+    const goal = fieldOf(child, ":goal");
+    const status = fieldOf(child, ":status");
+    if (missionId.type !== "keyword") {
+      addDiagnostic(
+        diagnostics,
+        ":form/missions-shape",
+        fence.document.path,
+        lineOf(fence, missionId),
+        ":mission must be a keyword identifier",
+      );
+    } else {
+      if (seenIds.has(missionId.value)) {
+        addDiagnostic(
+          diagnostics,
+          ":form/missions-shape",
+          fence.document.path,
+          lineOf(fence, missionId),
+          `:mission ${missionId.value} stands twice in one # Missions vector`,
+        );
+      }
+      seenIds.add(missionId.value);
+    }
+    const goalOpenInTemplate =
+      templateMode &&
+      goal &&
+      ((goal.type === "symbol" && goal.value === "?") || isPlaceholderText(textOf(goal)));
+    if (!goalOpenInTemplate && (!goal || goal.type !== "string" || goal.value.trim() === "")) {
+      addDiagnostic(
+        diagnostics,
+        ":form/missions-shape",
+        fence.document.path,
+        lineOf(fence, child),
+        "a mission entry carries no non-empty string under :goal",
+      );
+    }
+    if (!status || status.type !== "keyword" || !ALLOWED_MISSION_STATUSES.has(status.value)) {
+      addDiagnostic(
+        diagnostics,
+        ":form/missions-shape",
+        fence.document.path,
+        lineOf(fence, status ?? child),
+        ":status of a mission entry must be one of :pending, :active, :done, :dropped",
+      );
+    } else if (status.value === ":active") {
+      activeCount += 1;
+      if (activeCount > 1) {
+        addDiagnostic(
+          diagnostics,
+          ":form/missions-shape",
+          fence.document.path,
+          lineOf(fence, status),
+          "more than one sub-mission carries :status :active — at most one sub-mission is active at a time",
+        );
+      }
+    }
+  }
 }
 
 function checkProvenanceEntry(node, fence, diagnostics) {

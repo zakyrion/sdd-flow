@@ -53,6 +53,7 @@ const CORE_FILES = [
   ],
   ["templates/core/FLOW_CONTRACT.md", ".sdd-flow/FLOW_CONTRACT.md"],
   ["templates/core/templates/FLOW.md", ".sdd-flow/templates/FLOW.md"],
+  ["templates/core/templates/OPERATION.md", ".sdd-flow/templates/OPERATION.md"],
   ["templates/core/templates/RESEARCH.md", ".sdd-flow/templates/RESEARCH.md"],
   ["templates/core/templates/PROJECT.md", ".sdd-flow/templates/PROJECT.md"],
   ["templates/core/templates/REJECTIONS.md", ".sdd-flow/templates/REJECTIONS.md"],

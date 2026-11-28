@@ -94,6 +94,7 @@ description: Survey what the code and the project already say about a task — w
 ```clojure
 {:tell "in prose: what was found, what surprised, what is ready to reuse, and the questions for the owner — rated options with ids where a choice is asked"
  :tally "how many findings each tool skill or tool answered, how many came from grep and reading — each of those with its reason; the owner reads here whether the tools are used"
+ :missions "when the survey reveals distinct data shapes, subsystems, or pilot-then-waves under one :why, propose slicing the task into Flows/<OP>/OPERATION.md + sequential single-:goal sub-missions at this gate"
  :gate "in the cascade and in the lifecycle's research, the report is the findings gate — nothing is designed before the owner answers"
  :owner {:brief "one screen of prose: what changes for whoever uses it, what changes in the code in plain words, what is uncertain"
          :questions "numbered — inside a FLOW by the register, the numbers running through the flow; options lettered and rated, one the simplest; the owner answers «1A, 2B, 3 — as you propose», through the harness's choice dialog where it offers one"

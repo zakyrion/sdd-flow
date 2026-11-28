@@ -95,6 +95,7 @@
 ```clojure
 (def task-fields
   {:task "stable task identifier"
+   :operation "optional parent operation id when this task is a sub-mission under Flows/<OP>/OPERATION.md"
    :why "broader intent or higher purpose this local task serves — never a second :goal"
    :goal "single local capability or effect of this task"
    :when "optional runtime trigger, phase, or cadence in the product — never workflow gate prose; sibling ordering stays :listen"
@@ -102,6 +103,7 @@
    :off-limits "locations or subjects that must not be inspected or changed"
    :pattern "optional recipe to follow"
    :exemplars "owner-selected positive reference source for code generation — :patterns, :templates, {:live-code [\"path\" ...]}, or :none"
+   :standing-decided "cross-mission invariants inherited from OPERATION.md"
    :decided "already-set decisions and invariants"
    :do "ordered work or required behavior"
    :skip "explicitly excluded work"

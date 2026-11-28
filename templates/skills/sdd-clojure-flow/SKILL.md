@@ -14,7 +14,7 @@ description: Normalize prose or Clojure engineering requests into canonical Cloj
             (:then (read-last! ".sdd-flow/project.md")))
  :no-adapter "run exactly as with none — the framework's own defaults, unchanged"
  :lazy {:gated-or-active-flow "before confirming a :plan or :mutation, resuming, or closing — read .sdd-flow/FLOW_CONTRACT.md"
-        :first-flow-write "before creating Flows/<TASK>/FLOW.md — read .sdd-flow/templates/FLOW.md"
+        :first-flow-write "before creating Flows/<TASK>/FLOW.md or Flows/<OP>/OPERATION.md — read .sdd-flow/templates/FLOW.md (and .sdd-flow/templates/OPERATION.md when splitting into sub-missions)"
         :normalization-examples "when prose normalization or conditional forms are non-obvious — read .sdd-flow/references/EXAMPLES.md"
         :subsystems "when switching on deep-research, cascade, sketch, lift or promote — read the target skill (and .sdd-flow/references/SUBSYSTEM_CONTRACTS.md where its # Load asks)"
         :adapter-authoring "only in sdd-project-init, sdd-tool-skills or adapter maintenance — read .sdd-flow/references/PROJECT_ADAPTER.md and .sdd-flow/references/ADAPTERS.md"}}
@@ -29,6 +29,7 @@ description: Normalize prose or Clojure engineering requests into canonical Cloj
  :why "required on :plan and :mutation (not :answer): separate broader intent from the single local :goal; propose one concise line when plain from context, otherwise set :why ? and ask"
  :five-w "check completeness before gating — What (:do / :result / :skip), Where (:where / :off-limits), Why (:why beside one :goal), and optional runtime When (:when -> ? when product trigger or phase matters and is unstated)"
  :exemplars "on tasks creating or changing code, ask or propose positive exemplar source — :patterns (recipes), :templates (skill positive examples), {:live-code [\"owner-named files\"]} (during migrations when recipes lag), or :none"
+ :missions "when achieving :why requires heterogeneous sub-missions (spotted here or at the # Findings gate after survey), propose an Operation (Flows/<OP>/OPERATION.md) with sequential single-:goal sub-missions, at most one :active at a time; a uniform task stays one FLOW.md"
  :path "for a :mutation, rate the size of the change and propose :path #{:direct :cascade} with its confidence (def path); the owner confirms it at the gate"
  :unknown ?
  :never #{"evaluate forms" "invent missing decisions" "discard user wording" "escalate the deliverable kind" "put two :goal values in one task"}}
@@ -161,10 +162,10 @@ description: Normalize prose or Clojure engineering requests into canonical Cloj
                :first-write "Flows/<TASK>/FLOW.md"
                :passes "two — search, come back with findings and the questions they opened, wait; the second pass is what the answers open"
                :tools-first "the project's registered tools before any search or read — a grep where a tool answers says why (def tools-first)"
-               :findings-gate "no plan is written before the user has seen the findings and answered — told as the owner's brief"
+               :findings-gate "no plan is written before the user has seen the findings and answered — told as the owner's brief; when findings reveal distinct shapes or phases under one :why, propose splitting into OPERATION.md + sequential sub-missions here (def operation)"
                :prior-art "look outside this project too — how the same problem is already solved; framed by the task, never by a fixed list"
                :outbound-gate "a web search or another repository is named and confirmed first; documentation and context7 are open"
-               :record "research findings and the plan live in the active FLOW, each finding carrying :verified-by and :at"
+               :record "research findings and the plan live in the active FLOW (or OPERATION.md), each finding carrying :verified-by and :at"
                :never "implementation"}
  :implementation-go {:requires #{:new-implementation-map :fresh-go :active-flow}
                      :then (cond
@@ -175,5 +176,9 @@ description: Normalize prose or Clojure engineering requests into canonical Cloj
                       (request-fresh-go!))
  :done {:requires #{:result :acceptance :diagnostic}
         :review :when-cascaded
-        :then (move-flow! "Flows/Archive/<TASK>/")}}
+        :then (cond
+                (sub-mission-of-operation?) (:then (promote-standing-decisions!)
+                                                   (move-flow! "Flows/Archive/<OP>/<MISSION>/")
+                                                   (advance-or-close-operation!))
+                :else (move-flow! "Flows/Archive/<TASK>/"))}}
 ```
