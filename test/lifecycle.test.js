@@ -644,7 +644,7 @@ test("every skill that stops for the owner tells it as the owner's brief", async
   await withFixture(async (root) => {
     await initProject(root, ["claude"]);
     const read = (skill) => fs.readFile(path.join(root, `.claude/skills/${skill}/SKILL.md`), "utf8");
-    for (const skill of ["sdd-code-survey", "sdd-algorithm-sketch", "sdd-algorithm-lift", "sdd-code-critic", "sdd-tool-skills", "sdd-deep-research"]) {
+    for (const skill of ["sdd-code-survey", "sdd-algorithm-sketch", "sdd-algorithm-lift", "sdd-code-critic", "sdd-tool-skills", "sdd-deep-research", "sdd-project-init"]) {
       const text = await read(skill);
       assert.ok(text.includes(":owner {:brief"), `${skill} carries no copy of the owner's brief`);
       assert.ok(text.includes("«1A, 2B, 3 — as you propose»"), `${skill} does not state the answer form`);
@@ -829,7 +829,7 @@ test("unlink removes marked blocks and leaves the document otherwise intact", as
   });
 });
 
-test("installed project-init skill carries the survey procedure", async () => {
+test("installed project-init skill is manual-only and carries both :greenfield and :mature modes", async () => {
   await withFixture(async (root) => {
     await initProject(root, ["antigravity", "claude"]);
     const skill = await fs.readFile(
@@ -837,19 +837,87 @@ test("installed project-init skill carries the survey procedure", async () => {
       "utf8",
     );
     for (const marker of [
+      "disable-model-invocation: true",
+      "MANUAL ONLY",
+      ":manual-only",
+      "# Mode",
+      "ask-mode-first!",
+      ":greenfield",
+      ":mature",
+      "# Greenfield",
       ":origin",
       ":parallel",
       ":base",
       "# Survey",
       "# Report",
+      "# Write",
       "# Rollback",
-      "BEGIN SDD-FLOW",
+      "BEGIN SDD-FLOW: starter",
+      "BEGIN SDD-FLOW: pointer",
     ]) {
       assert.ok(skill.includes(marker), `project-init SKILL.md missing ${marker}`);
     }
-    await fs.access(path.join(root, ".claude/commands/sdd-project-init.md"));
+    const command = await fs.readFile(
+      path.join(root, ".claude/commands/sdd-project-init.md"),
+      "utf8",
+    );
+    assert.ok(command.includes("disable-model-invocation: true"), "sdd-project-init command must disable model auto-invocation");
+    assert.ok(command.includes("select-or-ask-mode!"), "sdd-project-init command must select or ask mode first");
+
+    const projectTemplate = await fs.readFile(
+      path.join(root, ".sdd-flow/templates/PROJECT.md"),
+      "utf8",
+    );
+    assert.ok(projectTemplate.includes(":adapter-version 2"), "PROJECT.md skeleton must be adapter-version 2");
+    assert.ok(projectTemplate.includes(":greenfield | :mature"), "PROJECT.md skeleton must document :greenfield | :mature mode");
+
     await fs.access(path.join(root, ".claude/commands/sdd-flow/promote.md"));
     await fs.access(path.join(root, ".agents/skills.json"));
+  });
+});
+
+test("unlink deletes a greenfield starter-only agent doc completely while preserving user-extended docs", async () => {
+  await withFixture(async (root) => {
+    await initProject(root, ["antigravity", "claude"]);
+    const agentsPath = path.join(root, "AGENTS.md");
+    const claudePath = path.join(root, "CLAUDE.md");
+    await fs.writeFile(
+      agentsPath,
+      [
+        "<!-- BEGIN SDD-FLOW: starter -->",
+        "# AGENTS.md",
+        "Route requests through sdd-clojure-flow and .sdd-flow/project.md.",
+        "<!-- END SDD-FLOW: starter -->",
+        "",
+      ].join("\n"),
+      "utf8",
+    );
+    await fs.writeFile(
+      claudePath,
+      [
+        "<!-- BEGIN SDD-FLOW: starter -->",
+        "Route requests through sdd-clojure-flow.",
+        "<!-- END SDD-FLOW: starter -->",
+        "# Project notes",
+        "Always run npm test.",
+        "",
+      ].join("\n"),
+      "utf8",
+    );
+    await fs.writeFile(
+      path.join(root, ".sdd-flow/project.md"),
+      "```clojure\n{:footprint #{AGENTS.md CLAUDE.md}}\n```\n",
+      "utf8",
+    );
+
+    const result = await unlinkProject(root);
+    assert.deepEqual(result.changed.sort(), ["AGENTS.md", "CLAUDE.md"]);
+    assert.deepEqual(result.blocks, ["starter", "starter"]);
+    await assertMissing(agentsPath);
+    assert.equal(
+      await fs.readFile(claudePath, "utf8"),
+      "# Project notes\nAlways run npm test.\n",
+    );
   });
 });
 

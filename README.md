@@ -85,7 +85,7 @@ That promise belongs to the CLI. Writing into a document your project owns is a 
 
 ## Using it with Claude Code
 
-With `--tools claude`, your project gets eleven skills and fifteen slash commands:
+With `--tools claude`, your project gets nine skills and thirteen slash commands:
 
 | Command | What it does |
 | --- | --- |
@@ -97,16 +97,17 @@ With `--tools claude`, your project gets eleven skills and fifteen slash command
 | `/sdd-sources <rules or problem>` | The light research: the primary source of every rule a design leans on, and whether a ready solution exists. |
 | `/sdd-survey <task>` | Survey the code with the project's own tools first — through its generated tool skills — grep last and only with a reason. |
 | `/sdd-tools [change\|remove\|check]` | Turn the project's search tools into generated skills, one per kind of question, and keep their registry. |
+| `/sdd-critic [on\|off\|reject\|categorize]` | Adversarial fresh-subagent audit against OPORD and `.sdd-flow/rejections.md`, or toggle the eval cycle. |
 | `/sdd-review <change>` | Check a change by running the project's meters and checks against every acceptance row. |
 | `/sdd-sketch <what it is about>` | Work out a small algorithm as one Clojure document, in this session; when you agree to it, ask what happens next. |
 | `/sdd-lift [bound\|clean] <what to lift>` | Lift the algorithm out of existing code into a Clojure document a person can read — with a code map beside it, or without. |
-| `/sdd-project-init` | Survey this project and integrate the framework with what it already has. |
+| `/sdd-project-init [greenfield\|mature]` | **Manual only** — bootstrap a clean project (`:greenfield`) or survey and integrate an existing project (`:mature`). |
 
-The skills also trigger implicitly: describe an engineering task in normal conversation and Claude Code picks the workflow up on its own.
+The workflow skills trigger implicitly on normal conversation — except `sdd-project-init` (`disable-model-invocation: true`), which runs only when you invoke it directly.
 
 ## Using it with Antigravity
 
-With `--tools claude,antigravity`, `sdd-flow` writes `.agents/skills.json` pointing to `.claude/skills`, so Antigravity discovers all eleven framework skills — plus any project skills in `.claude/skills` — without duplicating files. With `--tools antigravity` alone, the eleven `SKILL.md` files are installed directly into `.agents/skills/`.
+With `--tools claude,antigravity`, `sdd-flow` writes `.agents/skills.json` pointing to `.claude/skills`, so Antigravity discovers all nine framework skills — plus any project skills in `.claude/skills` — without duplicating files. With `--tools antigravity` alone, the nine `SKILL.md` files are installed directly into `.agents/skills/`.
 
 - **Progressive disclosure**: Antigravity loads only skill names and descriptions at startup and reads a skill's body on demand.
 - **Choice dialog**: Every gate uses Antigravity's native `ask_question` dialog with numbered questions and rated options.
@@ -124,8 +125,10 @@ your-project/
 │   │   └── PROJECT_ADAPTER.md      #   how a project declares what it already has
 │   ├── templates/
 │   │   ├── FLOW.md                 #   template for new FLOW documents
+│   │   ├── OPERATION.md            #   template for multi-mission operations (:why -> single-:goal sub-missions)
 │   │   ├── RESEARCH.md             #   template for a trade-off research document
-│   │   └── PROJECT.md              #   skeleton for your project adapter
+│   │   ├── REJECTIONS.md           #   template for negative eval memory (.sdd-flow/rejections.md)
+│   │   └── PROJECT.md              #   skeleton for your project adapter (:adapter-version 2)
 │   ├── project.md                  #   YOUR adapter — tools as orders, traps (yours; unmanaged, optional)
 │   ├── tool-skills.md              #   YOUR registry of generated tool skills (yours; unmanaged)
 │   ├── config.json                 #   your settings (yours; never overwritten)
@@ -136,11 +139,11 @@ your-project/
 │   ├── skills/sdd-project-init/SKILL.md
 │   ├── skills/sdd-algorithm-sketch/SKILL.md
 │   ├── skills/sdd-algorithm-lift/SKILL.md
-│   ├── skills/sdd-code-{survey,structure,translation,review}/SKILL.md
+│   ├── skills/sdd-code-{survey,critic,review}/SKILL.md
 │   ├── skills/sdd-tool-skills/SKILL.md
 │   ├── skills/tool-<question>/SKILL.md  #   YOUR generated tool skills (yours; unmanaged)
 │   ├── commands/sdd-flow/{start,resume,close,promote}.md
-│   ├── commands/sdd-{research,sources,cascade,survey,tools,sketch,structure,translate,review,lift}.md
+│   ├── commands/sdd-{research,sources,survey,tools,sketch,critic,review,lift}.md
 │   └── commands/sdd-project-init.md
 ├── .agents/                        # with --tools antigravity
 │   ├── skills.json                 #   paired with claude: points at .claude/skills (zero duplication)
@@ -148,8 +151,7 @@ your-project/
 └── Flows/                          # one folder per task
     ├── <TASK>/
     │   ├── FLOW.md                 #   every task — the contract, findings, the decision register
-    │   ├── ALGO_<NAME>.md          #   a cascaded task: the agreed algorithm
-    │   └── STRUCTURE_<NAME>.md     #   a cascaded task: the structure — the one document a translator reads
+    │   └── ALGO_<NAME>.md          #   optional algorithm sketch or lift document
     └── Archive/                    #   completed task folders
 ```
 
@@ -163,7 +165,9 @@ your-project/
 | `sdd-flow diff [dir] [--file path]` | Compare your copy of the canon against the installed version. |
 | `sdd-flow unlink [dir] [--file path]` | Strip sdd-flow marked blocks from documents you own. |
 | `sdd-flow uninstall [dir]` | Remove unmodified managed files; keep your config and FLOWs. |
-| `sdd-flow lint <path> [--text]` | Check the Clojure forms of a task folder or one document: parse errors, duplicate keys, open values, malformed conditionals — and the decision register: an option without a letter or a rating, a chosen letter no option carries, a confirmed answer without your words, a revisit without its new fact. |
+| `sdd-flow lint <path> [--text]` | Check the Clojure forms of a task folder or one document: parse errors, duplicate keys, open values, malformed conditionals, `# Progress` / `# Missions` shape, and the decision register. |
+| `sdd-flow stats [dir] [--last N] [--text]` | Record or report zero-read eval pass/reject telemetry over `.sdd-flow/evals.edn`. |
+| `sdd-flow eval [on\|off\|status] [dir]` | Inspect or toggle the adversarial critic eval cycle in `.sdd-flow/config.json`. |
 
 `update` and `init` fail loudly if you modified a managed file, and `--force` is the explicit way to overwrite. `uninstall` is atomic: if anything was modified, nothing is removed.
 
@@ -173,7 +177,7 @@ your-project/
 
 sdd-flow is meant to be additive. A project that already has its own entry document, its own knowledge tools, its own acceptance commands and its own ceremonies keeps all of them — the framework adapts to those facts instead of asking the project to adapt to it.
 
-Run `/sdd-project-init`. It surveys what the project already has, shows you slot by slot what it found and where each fact came from, and waits. Only after you confirm does it write `.sdd-flow/project.md` — **your** file, absent from the manifest, untouched by `update` and `uninstall`.
+Run `/sdd-project-init` manually (`greenfield` or `mature`; if omitted, it asks which mode to run first). On a clean project (`:greenfield`) it scans stack manifests and live MCP tools, proposes starter `AGENTS.md` / `CLAUDE.md` plus a clean `.sdd-flow/project.md`, and waits. On an existing project (`:mature`) it surveys what the project already has, shows you slot by slot what it found and where each fact came from, and waits. Only after you confirm does it write `.sdd-flow/project.md` — **your** file, absent from the manifest, untouched by `update` and `uninstall`.
 
 The adapter resolves the places the canon leaves deliberately abstract:
 

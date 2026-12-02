@@ -2,7 +2,9 @@
 
 ```clojure
 {:project ?
- :adapter-version 1
+ :adapter-version 2
+ :mode ?               ;; :greenfield | :mature
+ :case ^:optional ?    ;; :parallel | :origin (when :mode is :mature)
  :written-at "YYYY-MM-DD"
  :written-by "sdd-project-init, confirmed by the project owner"}
 ```
@@ -10,7 +12,7 @@
 # Entry
 
 ```clojure
-{:entry ?              ;; the document reading starts from, when the project decrees one
+{:entry ^:optional ?   ;; the document reading starts from, when the project decrees one; omit or leave empty on :greenfield
  :read-always #{}      ;; documents to read every session
  :never-preload #{}    ;; documents that must not be pulled in without their trigger
  :missing "no entry declared — the framework starts from the task, as it does by default"}
@@ -19,6 +21,7 @@
 # Tools
 
 ```clojure
+;; write [] when the project has no dedicated search or check tools yet; every entry is an order checked by one real call:
 [{:tool ?
   :is ?               ;; what the thing is, in one line
   :answers ?          ;; the questions it settles
@@ -32,15 +35,15 @@
 # Traps
 
 ```clojure
-[{:trap ?             ;; what misbehaves
-  :where ?            ;; file, symbol or library
-  :avoid ?            ;; what to do instead
-  :verified-by ?}]    ;; how it was established
+;; write [] on :greenfield or when no expensive traps are verified yet
+;; entry shape when populated: {:trap ? :where ? :avoid ? :verified-by ?}
+[]
 ```
 
 # Meters
 
 ```clojure
+;; write [] when no automated test, lint, or check command exists yet
 [{:meter ?            ;; the literal command or observable instrument
   :target ?           ;; the reading that means done
   :when ?}]           ;; the change that makes this meter apply
@@ -51,38 +54,37 @@
 ```clojure
 {:never #{}           ;; actions that must not happen at all
  :ask-first #{}       ;; actions that require the owner's word before running
- :enforced-elsewhere ?} ;; bans the project already enforces by hook or by tooling
+ :enforced-elsewhere ^:optional ?} ;; bans the project already enforces by hook or by tooling
 ```
 
 # Ceremonies
 
 ```clojure
-[{:ceremony ?
-  :runs-at ?          ;; session start, task close, after a document changes
-  :owner ?            ;; the project's own skill, command, or script
-  :steps ?            ;; what it does, in the project's words
-  :lifecycle-hook ?}] ;; the lifecycle moment it attaches to, when it attaches to one
+;; write [] on :greenfield or when the project has no named procedures yet
+;; entry shape when populated: {:ceremony ? :runs-at ? :owner ? :steps ^:optional ? :lifecycle-hook ^:optional ?}
+[]
 ```
 
 # Shape
 
 ```clojure
-{:flow-home ?         ;; where FLOW documents live, when not Flows/
- :archive ?
- :sections ?          ;; the document's own section arrangement, when it differs
- :overrides ?}        ;; what this replaces in the framework's template
+{:flow-home "Flows/<TASK>/FLOW.md" ;; where FLOW documents live (archive: Flows/Archive/<TASK>/)
+ :sections "the canon's .sdd-flow/templates/"
+ :overrides "none"}
 ```
 
 # Canon copy
 
 ```clojure
 {:files #{}           ;; project documents carrying a copy of framework canon, if any
- :status ?            ;; :fork | :reference | :none
+ :status :none        ;; :fork | :reference | :none
  :note "sdd-flow diff reads these and reports where the copy and the installed version differ"}
 ```
 
 # Extension
 
 ```clojure
-{:note "anything this project needs that the spine does not cover — declared freely, read as project context"}
+{:footprint #{}       ;; project agent docs touched or created inside BEGIN/END SDD-FLOW markers (e.g. AGENTS.md, CLAUDE.md)
+ :exclusive false     ;; true only when another behavioral framework governs unprefixed turns
+ :note "anything this project needs that the spine does not cover — declared freely, read as project context"}
 ```

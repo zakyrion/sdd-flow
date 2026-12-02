@@ -12,7 +12,7 @@
                       :code-review "templates/skills/sdd-code-review/SKILL.md"
                       :tool-skills "templates/skills/sdd-tool-skills/SKILL.md"}
    :entry-point :lifecycle ;; the other skills are reached through it, or called by name
-   :handoff "the lifecycle skill asks permission before switching the research, the sketch or the lift skill on; the survey is the research's own first leg"
+   :handoff "the lifecycle skill asks permission before switching the research, the sketch or the lift skill on; the survey is the research's own first leg; sdd-project-init is manual-only (disable-model-invocation: true) and never auto-triggered"
    :project-core ".sdd-flow/"
    :startup-read [".sdd-flow/references/CLOJURE_NOTATION.md"]
    :then (when (project-adapter-present? ".sdd-flow/project.md")
@@ -33,8 +33,9 @@
   {:cli {:is "sdd-flow init | update | doctor | diff | unlink | uninstall"
          :writes "only files it manages, recorded in .sdd-flow/manifest.json"
          :never "touches AGENTS.md or CLAUDE.md — the promise holds unchanged"}
-   :project-init-skill {:is "sdd-project-init, run by the agent under the owner's go"
-                        :may "write one marked block into a document the project owns, after the owner confirms that specific document"
+   :project-init-skill {:is "sdd-project-init, invoked manually by the developer in :greenfield or :mature mode"
+                        :manual-only "disable-model-invocation: true — never auto-invoked by the model on ordinary tasks"
+                        :may "in :greenfield create starter AGENTS.md/CLAUDE.md inside BEGIN/END SDD-FLOW: starter, or in :mature write one BEGIN/END SDD-FLOW: pointer block into an existing document, after the owner confirms each specific file"
                         :records "the file under :footprint in the adapter"
                         :undone-by "sdd-flow unlink"}
    :why "an installer and a gated task are different actors; the collision is in the word init, not in the authority"
@@ -49,7 +50,7 @@
    :owner :project
    :managed false ;; absent from the manifest, so update and uninstall pass it by
    :skeleton ".sdd-flow/templates/PROJECT.md"
-   :written-by "sdd-project-init, from a survey the owner confirmed"
+   :written-by "sdd-project-init (:greenfield bootstrap or :mature survey), confirmed by the owner"
    :contract ".sdd-flow/references/PROJECT_ADAPTER.md"
    :absent "every skill runs on framework defaults, byte for byte as before the seam existed"})
 ```

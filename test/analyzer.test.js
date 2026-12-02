@@ -78,7 +78,7 @@ test("a single document lints on its own", async () => {
 });
 
 test("placeholders and open values are valid under a templates directory", async () => {
-  const result = await lint(path.join(ROOT, ".sdd-flow", "templates"));
+  const result = await lint(path.join(ROOT, "templates", "core", "templates"));
   const reported = new Set(result.diagnostics.map((diagnostic) => diagnostic.rule));
   assert.ok(!reported.has(":form/placeholder"));
   assert.ok(!reported.has(":form/open-value"));

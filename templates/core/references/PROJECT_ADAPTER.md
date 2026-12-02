@@ -50,7 +50,7 @@
 
 ```clojure
 (def adapter-writers
-  {:sdd-project-init "the whole adapter, from a survey the owner confirmed"
+  {:sdd-project-init "the whole adapter, invoked manually by the developer in :greenfield or :mature mode and confirmed in # Report"
    :sdd-tool-skills "entries into # Tools for the tools its generated skills order, each confirmed — :use-when names the skill; where no adapter exists, it creates one from the skeleton holding only # Tools and # Traps, also confirmed"
    :sdd-code-survey "one entry at a time into # Traps — only what is expensive to rediscover, each entry shown and confirmed by the owner"
    :never #{"an entry the owner did not confirm" "a tool the adapter's bans forbid"}})

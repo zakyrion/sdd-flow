@@ -405,12 +405,16 @@ export async function unlinkProject(projectPath, { files = [] } = {}) {
     if (stripped.removed.length === 0) {
       continue;
     }
-    const trailing = content.endsWith("\n") ? "\n" : "";
-    await writeTextAtomic(
-      root,
-      target,
-      `${stripped.content.replace(/\n+$/u, "")}${trailing}`,
-    );
+    if (stripped.content.trim() === "") {
+      await fs.rm(absolute, { force: true });
+    } else {
+      const trailing = content.endsWith("\n") ? "\n" : "";
+      await writeTextAtomic(
+        root,
+        target,
+        `${stripped.content.replace(/\n+$/u, "")}${trailing}`,
+      );
+    }
     changed.push(target);
     blocks.push(...stripped.removed);
   }

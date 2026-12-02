@@ -1,13 +1,17 @@
 ---
-description: Survey this project and integrate sdd-flow with what it already has
+disable-model-invocation: true
+description: Manually bootstrap sdd-flow on a clean project (:greenfield) or integrate it into an existing project (:mature)
 ---
 
 ```clojure
 {:command :sdd-project-init
+ :manual-only true
  :requires ".claude/skills/sdd-project-init/SKILL.md"
- :input "$ARGUMENTS"
+ :input "$ARGUMENTS" ;; optional: greenfield | mature; when omitted, ask the developer first
  :then (:then (invoke-skill!)
-              (classify-the-case!)
-              (survey-the-project!)
+              (select-or-ask-mode!)
+              (cond
+                (greenfield-mode?) (scan-stack-and-tools!)
+                :else (survey-the-project!))
               (report-before-writing!))}
 ```
