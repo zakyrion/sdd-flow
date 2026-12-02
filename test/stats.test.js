@@ -4,7 +4,7 @@ import os from "node:os";
 import path from "node:path";
 import test from "node:test";
 import { readAll } from "../src/clojure-reader.js";
-import { initProject, uninstallProject, updateProject } from "../src/core.js";
+import { doctorProject, evalCycleStatus, initProject, setEvalCycle, uninstallProject, updateProject } from "../src/core.js";
 import { parseArguments } from "../src/cli.js";
 import { EVALS_PATH, recordStat, reportStats } from "../src/stats.js";
 
@@ -27,7 +27,7 @@ test("empty project reports zero stats in valid Clojure EDN and text without cre
     await assert.rejects(() => fs.stat(path.join(root, EVALS_PATH)));
 
     const txt = await reportStats(root, { text: true });
-    assert.match(txt.report, /all-time: 0 audits \| critic-reject: 0 \(catch 0%\) \| pass: 0 \| human-reject: 0 \(escape 0%\)/u);
+    assert.match(txt.report, /all-time: 0 audits \| clean-pass: 0 \(0%\) \| critic-reject: 0 \(catch 0%\) \| pass: 0 \| human-reject: 0 \(escape 0%\)/u);
   });
 });
 
@@ -124,5 +124,74 @@ test("stats validates arguments and survives sdd-flow update and uninstall", asy
 
     await uninstallProject(root);
     assert.equal((await reportStats(root)).all.audits, 1);
+  });
+});
+
+test("eval cycle toggles cleanly in .sdd-flow/config.json, validates in doctor, and preserves rejections and stats", async () => {
+  await withTempProject(async (root) => {
+    await initProject(root, ["antigravity", "claude"]);
+    assert.equal((await evalCycleStatus(root)).enabled, true);
+
+    const off = await setEvalCycle(root, false);
+    assert.equal(off.enabled, false);
+    assert.equal((await evalCycleStatus(root)).enabled, false);
+    assert.equal((await doctorProject(root)).ok, true);
+
+    await recordStat(root, "pass", { at: "2026-12-02" });
+    const repOff = await reportStats(root, { text: true });
+    assert.equal(repOff.evalEnabled, false);
+    assert.match(repOff.report, /\[eval: off\]/u);
+
+    const on = await setEvalCycle(root, true);
+    assert.equal(on.enabled, true);
+    assert.equal((await doctorProject(root)).ok, true);
+    assert.equal((await reportStats(root)).all.audits, 1);
+
+    assert.deepEqual(parseArguments(["eval", "off"]), {
+      command: "eval",
+      evalMode: "off",
+      project: ".",
+      help: false,
+    });
+
+    // Invalid non-boolean eval in config.json is caught by doctor
+    const cfgPath = path.join(root, ".sdd-flow/config.json");
+    const badCfg = JSON.parse(await fs.readFile(cfgPath, "utf8"));
+    badCfg.eval = "invalid";
+    await fs.writeFile(cfgPath, JSON.stringify(badCfg, null, 2), "utf8");
+    const badDoctor = await doctorProject(root);
+    assert.equal(badDoctor.ok, false);
+    assert.ok(badDoctor.issues.some((i) => i.includes("eval must be a boolean")));
+  });
+});
+
+test("graduation hint triggers at >= 85% clean-pass rate over >= 10 cycles only while eval is on", async () => {
+  await withTempProject(async (root) => {
+    await initProject(root, ["antigravity", "claude"]);
+    // 9 passes + 1 human-reject = 9 clean passes / 10 audits = 90% >= 85%
+    await recordStat(root, "pass", { at: "2026-12-02" });
+    await recordStat(root, "human-reject", { at: "2026-12-02", reasons: [":r-1"] });
+    for (let i = 0; i < 8; i += 1) {
+      await recordStat(root, "pass", { at: "2026-12-02" });
+    }
+    // At 9 total cycles (< 10), graduationReady must still be false
+    const nine = await reportStats(root);
+    assert.equal(nine.all.audits, 9);
+    assert.equal(nine.graduationReady, false);
+
+    // 10th cycle: clean pass -> 9/10 = 90% clean-pass rate -> graduationReady true!
+    await recordStat(root, "pass", { at: "2026-12-02" });
+    const ten = await reportStats(root, { text: true });
+    assert.equal(ten.all.audits, 10);
+    assert.equal(ten.all.cleanPasses, 9);
+    assert.equal(ten.all.cleanPassRatePct, 90);
+    assert.equal(ten.graduationReady, true);
+    assert.match(ten.report, /ready to distill rules.*sdd-flow eval off/u);
+
+    // Once switched off, graduationReady becomes false (already coasting)
+    await setEvalCycle(root, false);
+    const coasting = await reportStats(root, { text: true });
+    assert.equal(coasting.graduationReady, false);
+    assert.doesNotMatch(coasting.report, /ready to distill rules/u);
   });
 });

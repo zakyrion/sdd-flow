@@ -32,8 +32,8 @@ description: Check that a change does what the task asked by running the project
     (:step-2 "read every row of # Acceptance and write its :actual and :status from what ran")
     (:step-3 "read the translation report — what the code added beyond the structure and what it had to guess; each is accepted, or becomes a failure")
     (:step-4 "where a meter points into a file, read those lines — only those")
-    (:step-5 "run sdd-code-critic in :audit mode (fresh subagent over diff + 5W OPORD + .sdd-flow/rejections.md) and log the outcome via 'sdd-flow stats pass' or 'sdd-flow stats critic-reject <:matched...>'; a :reject becomes a failure before troubling the owner")
-    (:step-6 "ask the owner for the check only the owner can make — play the scene, try the screen — when the task names one; if the owner rejects code that :step-5 passed, run sdd-code-critic :record (including 'sdd-flow stats human-reject')"))
+    (:step-5 "when eval is on (.sdd-flow/config.json eval != false; check 'sdd-flow eval'), run sdd-code-critic in :audit mode (fresh subagent over diff + 5W OPORD + .sdd-flow/rejections.md) and log 'sdd-flow stats pass' or 'sdd-flow stats critic-reject <:matched...>' — a :reject fails before troubling the owner; when eval is off, skip :audit and proceed to :step-6")
+    (:step-6 "ask the owner for the check only the owner can make — play the scene, try the screen — when the task names one; if the owner rejects code, run sdd-code-critic :record (including 'sdd-flow stats human-reject') and when eval was off offer 'sdd-flow eval on'"))
 ```
 
 # Verdict

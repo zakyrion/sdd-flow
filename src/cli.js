@@ -1,7 +1,9 @@
 import {
   diffProject,
   doctorProject,
+  evalCycleStatus,
   initProject,
+  setEvalCycle,
   uninstallProject,
   unlinkProject,
   updateProject,
@@ -19,6 +21,7 @@ const HELP = `Usage:
   sdd-flow lint <path> [--text]
   sdd-flow stats [project] [--last N] [--text]
   sdd-flow stats <pass|critic-reject|human-reject> [project] [:reason...] [--on tag] [--task id]
+  sdd-flow eval [on|off|status] [project]
 
 Commands:
   init       Install the shared contract and selected native adapters.
@@ -29,6 +32,7 @@ Commands:
   uninstall  Remove only unmodified managed artifacts; preserve config and FLOWs.
   lint       Report form diagnostics for a task folder or one document.
   stats      Record or report zero-read eval and rejection telemetry (.sdd-flow/evals.edn).
+  eval       Inspect or toggle the adversarial critic eval cycle (.sdd-flow/config.json).
 
 Notes:
   init never touches AGENTS.md or CLAUDE.md. Writing into a document the project
@@ -92,6 +96,11 @@ export async function main(argv) {
       throw new Error(`lint found ${errorCount} error(s)`);
     }
     return;
+  } else if (parsed.command === "eval") {
+    result =
+      parsed.evalMode === "status"
+        ? await evalCycleStatus(parsed.project)
+        : await setEvalCycle(parsed.project, parsed.evalMode === "on");
   } else if (parsed.command === "stats") {
     if (parsed.statsAction) {
       result = await recordStat(parsed.project, parsed.statsAction, {
@@ -118,6 +127,9 @@ export function parseArguments(argv) {
   const command = argv[0];
   if (command === "stats") {
     return parseStatsArguments(argv.slice(1));
+  }
+  if (command === "eval") {
+    return parseEvalArguments(argv.slice(1));
   }
   let project = ".";
   let tools = null;
@@ -187,6 +199,12 @@ function formatResult(result) {
   }
   if (result.action === "stats-recorded") {
     return `stats: ${result.entry} -> ${result.file}`;
+  }
+  if (result.action === "eval-status") {
+    return `eval: ${result.enabled ? "on" : "off"} (${result.root})`;
+  }
+  if (result.action === "eval-updated") {
+    return `eval: ${result.enabled ? "on" : "off"} -> .sdd-flow/config.json (${result.root})`;
   }
   return `doctor: ${result.root} clean (${result.managedFiles} managed files)`;
 }
@@ -274,4 +292,28 @@ function parseStatsArguments(rest) {
     }
   }
   return { command: "stats", statsAction, project, reasons, task, last, text, help: false };
+}
+
+function parseEvalArguments(rest) {
+  const modes = new Set(["on", "off", "status"]);
+  let evalMode = "status";
+  let modeSet = false;
+  let project = ".";
+  let projectSet = false;
+
+  for (const arg of rest) {
+    if (arg.startsWith("-")) {
+      throw new Error(`unknown option: ${arg}`);
+    }
+    if (!modeSet && modes.has(arg)) {
+      evalMode = arg;
+      modeSet = true;
+    } else if (!projectSet) {
+      project = arg;
+      projectSet = true;
+    } else {
+      throw new Error(`unexpected argument: ${arg}`);
+    }
+  }
+  return { command: "eval", evalMode, project, help: false };
 }

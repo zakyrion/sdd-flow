@@ -21,10 +21,11 @@ description: Audit written code in a fresh subagent against the 5W OPORD and neg
 # Activate
 
 ```clojure
-{:modes [:audit :record :categorize]
- :by #{"sdd-code-review invokes :audit after deterministic meters pass and before asking the human operator"
-       "sdd-code-review or the lifecycle invokes :record whenever the human operator rejects code that :audit passed"
-       "the user invokes sdd-code-critic or /sdd-critic [audit | record | categorize] directly"}
+{:modes [:audit :record :categorize :on :off]
+ :by #{"sdd-code-review invokes :audit (when .sdd-flow/config.json eval != false) after deterministic meters pass and before asking the human operator"
+       "sdd-code-review or the lifecycle invokes :record whenever the human operator rejects code"
+       "the user invokes sdd-code-critic or /sdd-critic [audit | record | categorize | on | off] directly"}
+ :toggle "on / off runs 'sdd-flow eval on' or 'sdd-flow eval off' on .sdd-flow/config.json (owner's word only, never auto-toggled); when sdd-flow stats shows >= 85% clean-pass-rate over >= 10 cycles, the owner may distill rules (:categorize) or rely on clean :exemplars and switch eval off to coast on codebase inertia, re-enabling eval on if quality drifts"
  :separation "the generator reads only positive exemplars (:exemplars); negative code examples and operator rejections live exclusively here so the generator is never primed on bad code"}
 ```
 
@@ -61,6 +62,7 @@ description: Audit written code in a fresh subagent against the 5W OPORD and neg
    :entry "{:id :r-N :at \"YYYY-MM-DD\" :category :error-class :opord {:why \"...\" :goal \"...\" :where \"...\"} :details [{:human-opinion \"what was wrong from the operator's point of view\" :bad-code \"the rejected snippet or shape\" :acceptable-when \"optional boundary when a similar shape is valid\"}]}"
    :lint "run sdd-flow lint .sdd-flow/rejections.md after writing"
    :stats "append one telemetry row via 'sdd-flow stats human-reject <:category> <:id>' — never read .sdd-flow/evals.edn into context"
+   :re-enable "when .sdd-flow/config.json has eval: false, tell the owner and offer 'sdd-flow eval on'"
    :overflow-trigger "when any :category exceeds 4 entries (or uncategorized entries exceed 8), tell the owner and offer :categorize"})
 ```
 

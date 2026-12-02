@@ -144,7 +144,8 @@
 (def code-critic
   {:is "an adversarial check run in a fresh subagent over the diff, the 5W OPORD, and the project's operator-rejection log — keeping negative examples out of the generator"
    :skill "sdd-code-critic — also reachable as /sdd-critic"
-   :modes #{:audit :record :categorize}
+   :modes #{:audit :record :categorize :on :off}
+   :toggle "sdd-flow eval [on|off|status] (or /sdd-critic on|off) sets boolean eval in .sdd-flow/config.json (default true): once sdd-flow stats reaches >= 85% clean-pass-rate over >= 10 cycles, the owner may distill rules (:categorize) or coast on clean :exemplars with eval off, and switch eval back on whenever regressions return — rejections.md and evals.edn stay intact"
    :audit "runs in a fresh subagent before the human operator check in sdd-code-review: reads only the 5W OPORD, the diff, sdd-code-critic/examples.md, and .sdd-flow/rejections.md; always starts its reply with the literal token :pass (bare, zero commentary) or :reject followed immediately by [{:file :matched :why-bad :level}]"
    :record "whenever the critic passed code that the human operator then rejects, appends {:id :at :category :opord {:why :goal :where} :details [{:human-opinion :bad-code :acceptable-when}]} to .sdd-flow/rejections.md"
    :categorize "clusters .sdd-flow/rejections.md by :category (when any category exceeds 4 entries or on /sdd-critic categorize), proposes deterministic lint promotion where possible, and narrows each semantic category to 3-4 canonical cases — never generic text compaction"

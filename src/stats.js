@@ -5,7 +5,10 @@ import { markdownBlocks } from "./document-validator.js";
 import { canonicalize, readIfPresent } from "./project-adapter.js";
 
 export const EVALS_PATH = ".sdd-flow/evals.edn";
+const CONFIG_PATH = ".sdd-flow/config.json";
 const REJECTIONS_PATH = ".sdd-flow/rejections.md";
+const GRADUATION_MIN_CYCLES = 10;
+const GRADUATION_MIN_CLEAN_PCT = 85;
 const OUTCOMES = new Set(["pass", "critic-reject", "human-reject"]);
 const KEYWORD_BODY = /^[A-Za-z0-9_.+-][A-Za-z0-9_.+*/:-]*$/u;
 
@@ -58,15 +61,38 @@ export async function reportStats(projectPath = ".", { last = null, text = false
     throw new Error("--last requires a positive integer");
   }
 
+  const evalEnabled = await loadEvalEnabled(root);
   const idToCategory = await loadRejectionCategories(root);
   const events = await loadEvalEvents(root);
   const cycles = groupEvalCycles(events);
-  const all = summarizeCycles(cycles, idToCategory);
-  const window = last !== null ? { last, ...summarizeCycles(cycles.slice(-last), idToCategory) } : null;
+  const all = summarizeCycles(cycles);
+  const window = last !== null ? { last, ...summarizeCycles(cycles.slice(-last)) } : null;
   const source = window ? cycles.slice(-last) : cycles;
   const { byCategory, byTag } = summarizeHotspots(source, idToCategory);
+  const sample = window
+    ? window.audits >= GRADUATION_MIN_CYCLES
+      ? window
+      : null
+    : cycles.length >= GRADUATION_MIN_CYCLES
+      ? summarizeCycles(cycles.slice(-20))
+      : null;
+  const graduationReady = Boolean(
+    evalEnabled && sample && sample.cleanPassRatePct >= GRADUATION_MIN_CLEAN_PCT,
+  );
+  const sampleCleanPct = sample ? sample.cleanPassRatePct : null;
 
-  const data = { action: "stats-reported", root, file: EVALS_PATH, all, window, byCategory, byTag };
+  const data = {
+    action: "stats-reported",
+    root,
+    file: EVALS_PATH,
+    evalEnabled,
+    graduationReady,
+    sampleCleanPct,
+    all,
+    window,
+    byCategory,
+    byTag,
+  };
   data.report = text ? renderText(data) : renderEdn(data);
   return data;
 }
@@ -182,9 +208,19 @@ function summarizeCycles(cycles) {
   }
   const audits = criticPasses + criticRejects;
   const cleanPasses = Math.max(0, criticPasses - humanRejects);
+  const cleanPassRatePct = audits > 0 ? round1((cleanPasses / audits) * 100) : 0;
   const catchRatePct = audits > 0 ? round1((criticRejects / audits) * 100) : 0;
   const escapeRatePct = criticPasses > 0 ? round1((humanRejects / criticPasses) * 100) : 0;
-  return { audits, criticRejects, criticPasses, humanRejects, cleanPasses, catchRatePct, escapeRatePct };
+  return {
+    audits,
+    criticRejects,
+    criticPasses,
+    humanRejects,
+    cleanPasses,
+    cleanPassRatePct,
+    catchRatePct,
+    escapeRatePct,
+  };
 }
 
 function summarizeHotspots(cycles, idToCategory) {
@@ -232,7 +268,7 @@ function round1(value) {
 }
 
 function renderSummaryMap(s, extra = "") {
-  return `{${extra}:audits ${s.audits} :critic-rejects ${s.criticRejects} :critic-passes ${s.criticPasses} :human-rejects ${s.humanRejects} :clean-passes ${s.cleanPasses} :catch-rate-pct ${s.catchRatePct} :escape-rate-pct ${s.escapeRatePct}}`;
+  return `{${extra}:audits ${s.audits} :critic-rejects ${s.criticRejects} :critic-passes ${s.criticPasses} :human-rejects ${s.humanRejects} :clean-passes ${s.cleanPasses} :clean-pass-rate-pct ${s.cleanPassRatePct} :catch-rate-pct ${s.catchRatePct} :escape-rate-pct ${s.escapeRatePct}}`;
 }
 
 function renderEdn(data) {
@@ -244,6 +280,8 @@ function renderEdn(data) {
     .join(" ");
   const lines = [
     `{:file ${JSON.stringify(data.file)}`,
+    ` :eval ${data.evalEnabled ? ":on" : ":off"}`,
+    ` :graduation-ready ${data.graduationReady}`,
     ` :all ${renderSummaryMap(data.all)}`,
   ];
   if (data.window) {
@@ -256,10 +294,18 @@ function renderEdn(data) {
 
 function renderText(data) {
   const fmt = (label, s) =>
-    `  ${label}: ${s.audits} audits | critic-reject: ${s.criticRejects} (catch ${s.catchRatePct}%) | pass: ${s.criticPasses} | human-reject: ${s.humanRejects} (escape ${s.escapeRatePct}%)`;
-  const lines = [`stats: ${data.root} (${data.file})`, fmt("all-time", data.all)];
+    `  ${label}: ${s.audits} audits | clean-pass: ${s.cleanPasses} (${s.cleanPassRatePct}%) | critic-reject: ${s.criticRejects} (catch ${s.catchRatePct}%) | pass: ${s.criticPasses} | human-reject: ${s.humanRejects} (escape ${s.escapeRatePct}%)`;
+  const lines = [
+    `stats: ${data.root} (${data.file}) [eval: ${data.evalEnabled ? "on" : "off"}]`,
+    fmt("all-time", data.all),
+  ];
   if (data.window) {
     lines.push(fmt(`last ${data.window.last}`, data.window));
+  }
+  if (data.graduationReady) {
+    lines.push(
+      `  hint: clean-pass rate ${data.sampleCleanPct}% (>= 85% over >= 10 cycles) — ready to distill rules (/sdd-critic categorize) or coast with 'sdd-flow eval off'`,
+    );
   }
   if (data.byCategory.length > 0) {
     lines.push("  hotspots (by category):");
@@ -268,6 +314,18 @@ function renderText(data) {
     }
   }
   return lines.join("\n");
+}
+
+async function loadEvalEnabled(root) {
+  await assertNoSymlinkPath(root, CONFIG_PATH);
+  const raw = await readIfPresent(path.join(root, CONFIG_PATH));
+  if (!raw) return true;
+  try {
+    const parsed = JSON.parse(raw);
+    return parsed.eval !== false;
+  } catch {
+    return true;
+  }
 }
 
 function walk(node, visit) {

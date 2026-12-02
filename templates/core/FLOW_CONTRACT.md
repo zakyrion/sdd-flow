@@ -428,7 +428,7 @@
   {:result :required
    :accept :when-present
    :diagnostic :when-code-changed
-   :critic :when-code-changed
+   :critic "when code changed and eval is on (.sdd-flow/config.json eval != false, toggled via sdd-flow eval on|off)"
    :review :when-cascaded
    :runtime :when-only-user-can-verify
    :commit :only-when-requested

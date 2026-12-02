@@ -599,6 +599,13 @@ function assertSchema(value, relativePath) {
   ) {
     throw new Error(`${relativePath}: tools must be an array`);
   }
+  if (
+    relativePath === CONFIG_PATH &&
+    value.eval !== undefined &&
+    typeof value.eval !== "boolean"
+  ) {
+    throw new Error(`${relativePath}: eval must be a boolean`);
+  }
 }
 
 async function existingDirectory(projectPath) {
@@ -735,4 +742,33 @@ function sameArray(left, right) {
     left.length === right.length &&
     left.every((value, index) => value === right[index])
   );
+}
+
+export async function evalCycleStatus(projectPath = ".") {
+  const root = await existingDirectory(projectPath);
+  await assertNoSymlinkPath(root, CONFIG_PATH);
+  const config = await requireJson(root, CONFIG_PATH);
+  assertSchema(config, CONFIG_PATH);
+  return {
+    action: "eval-status",
+    root,
+    enabled: config.eval !== false,
+  };
+}
+
+export async function setEvalCycle(projectPath = ".", enabled) {
+  if (typeof enabled !== "boolean") {
+    throw new Error("setEvalCycle requires a boolean");
+  }
+  const root = await existingDirectory(projectPath);
+  await assertNoSymlinkPath(root, CONFIG_PATH);
+  const config = await requireJson(root, CONFIG_PATH);
+  assertSchema(config, CONFIG_PATH);
+  const next = { ...config, eval: enabled };
+  await writeJsonAtomic(root, CONFIG_PATH, next);
+  return {
+    action: "eval-updated",
+    root,
+    enabled,
+  };
 }
