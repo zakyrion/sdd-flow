@@ -100,6 +100,16 @@
   :at "YYYY-MM-DD"}]
 ```
 
+# Added
+
+```clojure
+;; what the code holds beyond the task, written by its author while writing it; [] when nothing
+[{:added "what it is"
+  :at "file:line"
+  :why "why the task could not be done without it"
+  :status #{:open :accepted :removed}}]
+```
+
 # Progress
 
 ```clojure
@@ -120,7 +130,7 @@
   :target "required reading"
   :actual ?
   :status :pending
-  :level ^:optional #{:survey :algorithm :code}}]
+  :level ^:optional #{:task :survey :algorithm :code}}]
 ```
 
 # Amendments

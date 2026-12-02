@@ -27,7 +27,7 @@ test("empty project reports zero stats in valid Clojure EDN and text without cre
     await assert.rejects(() => fs.stat(path.join(root, EVALS_PATH)));
 
     const txt = await reportStats(root, { text: true });
-    assert.match(txt.report, /all-time: 0 audits \| clean-pass: 0 \(0%\) \| critic-reject: 0 \(catch 0%\) \| pass: 0 \| human-reject: 0 \(escape 0%\)/u);
+    assert.match(txt.report, /all-time: conform: 0 pass, 0 reject \| 0 audits \| clean-pass: 0 \(0% of judged, 0 unjudged\)/u);
   });
 });
 
@@ -68,14 +68,15 @@ test("stats records one-line EDN, resolves :r-N to rejections.md :category witho
     }
 
     const full = await reportStats(root, { last: 2 });
-    // All-time: 4 audits (3 pass + 1 critic-reject), catch = 1/4 = 25%, escape = 1/3 = 33.3%
+    // 4 audits, catch 1/4; the two passes nobody judged are neither clean nor escaped
     assert.equal(full.all.audits, 4);
     assert.equal(full.all.criticRejects, 1);
     assert.equal(full.all.criticPasses, 3);
     assert.equal(full.all.humanRejects, 1);
-    assert.equal(full.all.cleanPasses, 2);
+    assert.equal(full.all.cleanPasses, 0);
     assert.equal(full.all.catchRatePct, 25);
-    assert.equal(full.all.escapeRatePct, 33.3);
+    assert.equal(full.all.escapeRatePct, 100);
+    assert.equal(full.all.unjudged, 2);
 
     // Last 2 cycles (cycles 3 & 4): 2 clean passes, 0% escape!
     assert.equal(full.window.audits, 2);
@@ -86,8 +87,8 @@ test("stats records one-line EDN, resolves :r-N to rejections.md :category witho
     // Full hotspots without window filter:
     const allHotspots = await reportStats(root);
     assert.deepEqual(allHotspots.byCategory, [
-      { category: ":component-granularity", critic: 0, human: 1, total: 1 },
-      { category: ":structural-change-per-entity", critic: 1, human: 0, total: 1 },
+      { category: ":component-granularity", conform: 0, critic: 0, human: 1, total: 1 },
+      { category: ":structural-change-per-entity", conform: 0, critic: 1, human: 0, total: 1 },
     ]);
     assert.equal(readAll(full.report).length, 1);
   });
@@ -130,20 +131,20 @@ test("stats validates arguments and survives sdd-flow update and uninstall", asy
 test("eval cycle toggles cleanly in .sdd-flow/config.json, validates in doctor, and preserves rejections and stats", async () => {
   await withTempProject(async (root) => {
     await initProject(root, ["antigravity", "claude"]);
-    assert.equal((await evalCycleStatus(root)).enabled, true);
+    assert.equal((await evalCycleStatus(root)).mode, "on");
 
-    const off = await setEvalCycle(root, false);
-    assert.equal(off.enabled, false);
-    assert.equal((await evalCycleStatus(root)).enabled, false);
+    const off = await setEvalCycle(root, "off");
+    assert.equal(off.mode, "off");
+    assert.equal((await evalCycleStatus(root)).mode, "off");
     assert.equal((await doctorProject(root)).ok, true);
 
     await recordStat(root, "pass", { at: "2026-12-02" });
     const repOff = await reportStats(root, { text: true });
-    assert.equal(repOff.evalEnabled, false);
+    assert.equal(repOff.evalMode, "off");
     assert.match(repOff.report, /\[eval: off\]/u);
 
-    const on = await setEvalCycle(root, true);
-    assert.equal(on.enabled, true);
+    const on = await setEvalCycle(root, "on");
+    assert.equal(on.mode, "on");
     assert.equal((await doctorProject(root)).ok, true);
     assert.equal((await reportStats(root)).all.audits, 1);
 
@@ -161,37 +162,100 @@ test("eval cycle toggles cleanly in .sdd-flow/config.json, validates in doctor, 
     await fs.writeFile(cfgPath, JSON.stringify(badCfg, null, 2), "utf8");
     const badDoctor = await doctorProject(root);
     assert.equal(badDoctor.ok, false);
-    assert.ok(badDoctor.issues.some((i) => i.includes("eval must be a boolean")));
+    assert.ok(badDoctor.issues.some((i) => i.includes("eval must be one of on, conform, off")));
   });
 });
 
-test("graduation hint triggers at >= 85% clean-pass rate over >= 10 cycles only while eval is on", async () => {
+test("graduation counts only passes the owner judged, and only while eval is on", async () => {
   await withTempProject(async (root) => {
     await initProject(root, ["antigravity", "claude"]);
-    // 9 passes + 1 human-reject = 9 clean passes / 10 audits = 90% >= 85%
-    await recordStat(root, "pass", { at: "2026-12-02" });
-    await recordStat(root, "human-reject", { at: "2026-12-02", reasons: [":r-1"] });
-    for (let i = 0; i < 8; i += 1) {
-      await recordStat(root, "pass", { at: "2026-12-02" });
-    }
-    // At 9 total cycles (< 10), graduationReady must still be false
-    const nine = await reportStats(root);
-    assert.equal(nine.all.audits, 9);
-    assert.equal(nine.graduationReady, false);
+    for (let i = 0; i < 10; i += 1) await recordStat(root, "pass", { task: `t${i}` });
+    const silent = await reportStats(root);
+    assert.equal(silent.all.unjudged, 10);
+    assert.equal(silent.all.cleanPasses, 0);
+    assert.equal(silent.graduationReady, false);
 
-    // 10th cycle: clean pass -> 9/10 = 90% clean-pass rate -> graduationReady true!
-    await recordStat(root, "pass", { at: "2026-12-02" });
+    for (let i = 0; i < 9; i += 1) await recordStat(root, "human-pass", { task: `t${i}` });
+    assert.equal((await reportStats(root)).graduationReady, false);
+    await recordStat(root, "human-reject", { task: "t9", reasons: [":r-1"] });
     const ten = await reportStats(root, { text: true });
-    assert.equal(ten.all.audits, 10);
-    assert.equal(ten.all.cleanPasses, 9);
     assert.equal(ten.all.cleanPassRatePct, 90);
     assert.equal(ten.graduationReady, true);
-    assert.match(ten.report, /ready to distill rules.*sdd-flow eval off/u);
+    assert.match(ten.report, /sdd-flow eval conform/u);
 
-    // Once switched off, graduationReady becomes false (already coasting)
-    await setEvalCycle(root, false);
-    const coasting = await reportStats(root, { text: true });
-    assert.equal(coasting.graduationReady, false);
-    assert.doesNotMatch(coasting.report, /ready to distill rules/u);
+    await setEvalCycle(root, "conform");
+    assert.equal((await reportStats(root)).graduationReady, false);
+  });
+});
+
+test("the owner's word joins its own task, and stages of one attempt make one cycle", async () => {
+  await withTempProject(async (root) => {
+    for (const task of ["a", "b"]) {
+      await recordStat(root, "conform-pass", { task });
+      await recordStat(root, "pass", { task });
+    }
+    await recordStat(root, "human-reject", { task: "a", reasons: [":x"] });
+    await recordStat(root, "human-reject", { task: "a", reasons: [":x"] }); // no new audit: not a second escape
+    await recordStat(root, "human-pass", { task: "b" });
+    const { all } = await reportStats(root);
+    assert.equal(all.conformPasses, 2);
+    assert.equal(all.audits, 2);
+    assert.equal(all.cleanPasses, 1);
+    assert.equal(all.escapeRatePct, 50);
+    assert.equal(all.humanRejects, 2);
+  });
+});
+
+test("conform-reject says what was not fulfilled and never reaches the critic's numbers", async () => {
+  await withTempProject(async (root) => {
+    await assert.rejects(() => recordStat(root, "conform-reject", { reasons: [":missing"] }), /requires --why/u);
+    await assert.rejects(() => recordStat(root, "conform-reject", { reasons: [":ugly"], why: "x" }), /must be one of/u);
+    await assert.rejects(() => recordStat(root, "conform-pass", { why: "x" }), /does not accept --why/u);
+    const { entry } = await recordStat(root, "conform-reject", { task: "a", reasons: [":invented"], why: 'a "new"\nsetting' });
+    assert.match(entry, /:why "a \\"new\\" setting"/u);
+    await recordStat(root, "conform-pass", { task: "a" });
+    await recordStat(root, "pass", { task: "a" });
+    const report = await reportStats(root);
+    assert.equal(report.all.conformRejects, 1);
+    assert.equal(report.all.audits, 1);
+    assert.equal(report.byCategory[0].conform, 1);
+    assert.equal(readAll(report.report).length, 1);
+    assert.equal(parseArguments(["stats", "conform-reject", ":missing", "--why", "no sink"]).why, "no sink");
+  });
+});
+
+test("eval has three modes and reads the booleans of 0.8", async () => {
+  await withTempProject(async (root) => {
+    await initProject(root, ["claude"]);
+    const file = path.join(root, ".sdd-flow/config.json");
+    const config = JSON.parse(await fs.readFile(file, "utf8"));
+    for (const [value, mode] of [[true, "on"], [false, "off"], ["conform", "conform"]]) {
+      await fs.writeFile(file, JSON.stringify({ ...config, eval: value }));
+      assert.equal((await evalCycleStatus(root)).mode, mode);
+      assert.equal((await doctorProject(root)).ok, true);
+    }
+    assert.equal(parseArguments(["eval", "conform"]).evalMode, "conform");
+    await assert.rejects(() => setEvalCycle(root, "maybe"), /must be one of/u);
+  });
+});
+
+test("a distilled class keeps its archived ids and shows what returned after its ban", async () => {
+  await withTempProject(async (root) => {
+    await fs.mkdir(path.join(root, ".sdd-flow"), { recursive: true });
+    const doc = (form) => `# Entries\n\n\`\`\`clojure\n[${form}]\n\`\`\`\n`;
+    await fs.writeFile(path.join(root, ".sdd-flow/rejections-archive.md"), doc("{:id :r-1 :category :old-name}"));
+    await fs.writeFile(
+      path.join(root, ".sdd-flow/rejections.md"),
+      doc('{:id :ban-1 :category :alloc :distilled-at "2026-12-02" :ban "b" :examples [{:bad-code "x"}] :from [:r-1]}'),
+    );
+    await recordStat(root, "human-reject", { at: "2026-12-02", reasons: [":r-1"] });
+    const before = await reportStats(root);
+    assert.equal(before.byCategory[0].category, ":alloc");
+    assert.equal(before.byCategory[0].sinceBan, undefined);
+
+    await recordStat(root, "critic-reject", { at: "2026-12-03", reasons: [":ban-1"] });
+    const after = await reportStats(root);
+    assert.deepEqual(after.byCategory[0].sinceBan, { critic: 1, human: 0 });
+    assert.equal(readAll(after.report).length, 1);
   });
 });

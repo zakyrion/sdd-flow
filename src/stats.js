@@ -1,35 +1,61 @@
 import fs from "node:fs/promises";
 import path from "node:path";
 import { readAll } from "./clojure-reader.js";
+import { evalModeOf } from "./core.js";
 import { markdownBlocks } from "./document-validator.js";
 import { canonicalize, readIfPresent } from "./project-adapter.js";
 
 export const EVALS_PATH = ".sdd-flow/evals.edn";
 const CONFIG_PATH = ".sdd-flow/config.json";
 const REJECTIONS_PATH = ".sdd-flow/rejections.md";
+// Distilled originals: events still name their ids.
+const ARCHIVE_PATH = ".sdd-flow/rejections-archive.md";
 const GRADUATION_MIN_CYCLES = 10;
+const GRADUATION_WINDOW = 20;
 const GRADUATION_MIN_CLEAN_PCT = 85;
-const OUTCOMES = new Set(["pass", "critic-reject", "human-reject"]);
+export const OUTCOMES = new Set([
+  "conform-pass",
+  "conform-reject",
+  "pass", // the critic's pass, named so since 0.7.1
+  "critic-reject",
+  "human-pass",
+  "human-reject",
+]);
+const CONFORM_REASONS = new Set([":missing", ":partial", ":contradicts", ":invented", ":off-limits"]);
 const KEYWORD_BODY = /^[A-Za-z0-9_.+-][A-Za-z0-9_.+*/:-]*$/u;
 
 export async function recordStat(
   projectPath,
   outcome,
-  { reasons = [], task = null, at = todayIso() } = {},
+  { reasons = [], task = null, why = null, at = todayIso() } = {},
 ) {
   if (!OUTCOMES.has(outcome)) {
-    throw new Error(`unknown stats outcome: ${String(outcome)} (expected pass, critic-reject, or human-reject)`);
+    throw new Error(`unknown stats outcome: ${String(outcome)} (expected ${[...OUTCOMES].join(", ")})`);
   }
   const root = await existingDirectory(projectPath);
   await assertNoSymlinkPath(root, ".sdd-flow");
   await assertNoSymlinkPath(root, EVALS_PATH);
 
+  const isPass = outcome === "pass" || outcome.endsWith("-pass");
   const normalizedReasons = [...new Set(reasons.map(normalizeKeyword))];
-  if (outcome === "pass" && normalizedReasons.length > 0) {
-    throw new Error("stats pass does not accept failure reason tags");
+  if (isPass && normalizedReasons.length > 0) {
+    throw new Error(`stats ${outcome} does not accept failure reason tags`);
   }
-  if (outcome !== "pass" && normalizedReasons.length === 0) {
+  if (!isPass && normalizedReasons.length === 0) {
     throw new Error(`stats ${outcome} requires at least one :reason tag (e.g. sdd-flow stats ${outcome} :r-1)`);
+  }
+  const normalizedWhy = why === null ? "" : String(why).replace(/\s+/gu, " ").trim();
+  if (isPass && normalizedWhy) {
+    throw new Error(`stats ${outcome} does not accept --why`);
+  }
+  if (outcome === "conform-reject") {
+    const unknown = normalizedReasons.filter((reason) => !CONFORM_REASONS.has(reason));
+    if (unknown.length > 0) {
+      throw new Error(`stats conform-reject reason must be one of ${[...CONFORM_REASONS].join(" ")}, got ${unknown.join(" ")}`);
+    }
+    if (!normalizedWhy) {
+      throw new Error("stats conform-reject requires --why: what was not fulfilled, in one line");
+    }
   }
   const normalizedTask = task ? normalizeKeyword(task) : null;
   if (!/^\d{4}-\d{2}-\d{2}$/u.test(at)) {
@@ -42,6 +68,9 @@ export async function recordStat(
   }
   if (normalizedTask) {
     parts.push(`:task ${normalizedTask}`);
+  }
+  if (normalizedWhy) {
+    parts.push(`:why ${JSON.stringify(normalizedWhy)}`);
   }
   const line = `{${parts.join(" ")}}`;
   // Guarantee every appended line reads cleanly as Clojure data.
@@ -61,23 +90,18 @@ export async function reportStats(projectPath = ".", { last = null, text = false
     throw new Error("--last requires a positive integer");
   }
 
-  const evalEnabled = await loadEvalEnabled(root);
-  const idToCategory = await loadRejectionCategories(root);
+  const evalMode = await loadEvalMode(root);
+  const { idToCategory, distilledAt } = await loadRejectionCategories(root);
   const events = await loadEvalEvents(root);
   const cycles = groupEvalCycles(events);
   const all = summarizeCycles(cycles);
   const window = last !== null ? { last, ...summarizeCycles(cycles.slice(-last)) } : null;
   const source = window ? cycles.slice(-last) : cycles;
-  const { byCategory, byTag } = summarizeHotspots(source, idToCategory);
-  const sample = window
-    ? window.audits >= GRADUATION_MIN_CYCLES
-      ? window
-      : null
-    : cycles.length >= GRADUATION_MIN_CYCLES
-      ? summarizeCycles(cycles.slice(-20))
-      : null;
+  const { byCategory, byTag } = summarizeHotspots(source, idToCategory, distilledAt);
+  const judged = source.filter(isJudged).slice(-(last ?? GRADUATION_WINDOW));
+  const sample = judged.length >= GRADUATION_MIN_CYCLES ? summarizeCycles(judged) : null;
   const graduationReady = Boolean(
-    evalEnabled && sample && sample.cleanPassRatePct >= GRADUATION_MIN_CLEAN_PCT,
+    evalMode === "on" && sample && sample.cleanPassRatePct >= GRADUATION_MIN_CLEAN_PCT,
   );
   const sampleCleanPct = sample ? sample.cleanPassRatePct : null;
 
@@ -85,7 +109,7 @@ export async function reportStats(projectPath = ".", { last = null, text = false
     action: "stats-reported",
     root,
     file: EVALS_PATH,
-    evalEnabled,
+    evalMode,
     graduationReady,
     sampleCleanPct,
     all,
@@ -135,8 +159,11 @@ async function loadEvalEvents(root) {
         onNode && (onNode.type === "vector" || onNode.type === "set")
           ? onNode.values.filter((v) => v.type === "keyword").map((v) => v.value)
           : [];
+      const taskNode = fieldOf(form, ":task");
       events.push({
         outcome: outcomeNode.value,
+        at: fieldOf(form, ":at")?.value ?? null,
+        task: taskNode?.type === "keyword" ? taskNode.value : null,
         reasons,
       });
     }
@@ -145,12 +172,14 @@ async function loadEvalEvents(root) {
 }
 
 async function loadRejectionCategories(root) {
-  const map = new Map();
-  const content = await readIfPresent(path.join(root, REJECTIONS_PATH));
-  if (!content) {
-    return map;
+  const idToCategory = new Map();
+  const distilledAt = new Map();
+  const blocks = [];
+  for (const file of [ARCHIVE_PATH, REJECTIONS_PATH]) {
+    const content = await readIfPresent(path.join(root, file));
+    if (content) blocks.push(...markdownBlocks(content));
   }
-  for (const block of markdownBlocks(content)) {
+  for (const block of blocks) {
     if (block.kind !== "fence" || !block.closed || !block.text.trim()) {
       continue;
     }
@@ -166,89 +195,139 @@ async function loadRejectionCategories(root) {
         const id = fieldOf(node, ":id");
         const cat = fieldOf(node, ":category");
         if (id?.type === "keyword" && cat?.type === "keyword") {
-          map.set(id.value, cat.value);
+          // The live log wins: distilling may have unified the category.
+          idToCategory.set(id.value, cat.value);
+          const from = fieldOf(node, ":from");
+          if (from?.type === "vector") {
+            for (const item of from.values) {
+              if (item.type === "keyword") idToCategory.set(item.value, cat.value);
+            }
+          }
+          const at = fieldOf(node, ":distilled-at");
+          if (at?.type === "string") distilledAt.set(cat.value, at.value);
         }
       });
     }
   }
-  return map;
+  return { idToCategory, distilledAt };
 }
 
+const STAGE_OF = {
+  ":conform-pass": "conform",
+  ":conform-reject": "conform",
+  ":pass": "critic",
+  ":critic-reject": "critic",
+  ":human-pass": "human",
+  ":human-reject": "human",
+};
+
+// One cycle is one attempt at one task: conformance, then the critic, then the
+// owner. An event joins the latest cycle of its own task while that cycle still
+// waits for its stage; otherwise it opens a cycle of its own. An event without
+// a task joins the latest cycle of all; a critic's event only if that
+// one has no task either.
 function groupEvalCycles(events) {
   const cycles = [];
   for (const event of events) {
-    if (event.outcome === ":pass" || event.outcome === ":critic-reject") {
-      cycles.push([event]);
-    } else if (event.outcome === ":human-reject") {
-      const prev = cycles[cycles.length - 1];
-      if (
-        prev &&
-        prev[0].outcome === ":pass" &&
-        !prev.some((item) => item.outcome === ":human-reject")
-      ) {
-        prev.push(event);
-      } else {
-        cycles.push([event]);
+    const stage = STAGE_OF[event.outcome];
+    if (!stage) continue;
+    const verdict = event.outcome.endsWith("-reject") ? "reject" : "pass";
+    let cycle = null;
+    if (stage !== "conform") {
+      const candidate =
+        event.task === null
+          ? cycles.at(-1)
+          : cycles.findLast((item) => item.task === event.task);
+      if (candidate && awaits(candidate, stage, verdict, event.task)) {
+        cycle = candidate;
       }
     }
+    if (!cycle) {
+      cycle = { task: event.task, conform: null, critic: null, human: null, events: [] };
+      cycles.push(cycle);
+    }
+    cycle[stage] = verdict;
+    cycle.events.push(event);
   }
   return cycles;
 }
 
-function summarizeCycles(cycles) {
-  let criticPasses = 0;
-  let criticRejects = 0;
-  let humanRejects = 0;
-  for (const cycle of cycles) {
-    for (const event of cycle) {
-      if (event.outcome === ":pass") criticPasses += 1;
-      else if (event.outcome === ":critic-reject") criticRejects += 1;
-      else if (event.outcome === ":human-reject") humanRejects += 1;
-    }
+function awaits(cycle, stage, verdict, task) {
+  if (cycle.conform === "reject" || cycle.critic === "reject") return false;
+  if (stage === "critic") {
+    return cycle.task === task && cycle.conform === "pass" && cycle.critic === null && cycle.human === null;
   }
+  if (cycle.conform === null && cycle.critic === null) return false;
+  // The owner may take an acceptance back; a rejection stands until a new audit.
+  return cycle.human === null || (cycle.human === "pass" && verdict === "reject");
+}
+
+// A critic's pass nobody looked at proves nothing, so it is counted apart.
+function isJudged(cycle) {
+  return cycle.critic === "reject" || (cycle.critic === "pass" && cycle.human !== null);
+}
+
+function summarizeCycles(cycles) {
+  const count = (test) => cycles.filter(test).length;
+  const conformPasses = count((c) => c.conform === "pass");
+  const conformRejects = count((c) => c.conform === "reject");
+  const criticPasses = count((c) => c.critic === "pass");
+  const criticRejects = count((c) => c.critic === "reject");
+  const humanPasses = count((c) => c.human === "pass");
+  const humanRejects = count((c) => c.human === "reject");
   const audits = criticPasses + criticRejects;
-  const cleanPasses = Math.max(0, criticPasses - humanRejects);
-  const cleanPassRatePct = audits > 0 ? round1((cleanPasses / audits) * 100) : 0;
-  const catchRatePct = audits > 0 ? round1((criticRejects / audits) * 100) : 0;
-  const escapeRatePct = criticPasses > 0 ? round1((humanRejects / criticPasses) * 100) : 0;
+  const cleanPasses = count((c) => c.critic === "pass" && c.human === "pass");
+  const escaped = count((c) => c.critic === "pass" && c.human === "reject");
+  const judged = count(isJudged);
+  const pct = (part, whole) => (whole > 0 ? round1((part / whole) * 100) : 0);
   return {
+    conformPasses,
+    conformRejects,
     audits,
     criticRejects,
     criticPasses,
+    humanPasses,
     humanRejects,
+    unjudged: audits - judged,
     cleanPasses,
-    cleanPassRatePct,
-    catchRatePct,
-    escapeRatePct,
+    cleanPassRatePct: pct(cleanPasses, judged),
+    catchRatePct: pct(criticRejects, audits),
+    escapeRatePct: pct(escaped, cleanPasses + escaped),
   };
 }
 
-function summarizeHotspots(cycles, idToCategory) {
+function summarizeHotspots(cycles, idToCategory, distilledAt) {
   const catCounts = new Map();
   const tagCounts = new Map();
 
   for (const cycle of cycles) {
-    for (const event of cycle) {
-      if (event.outcome !== ":critic-reject" && event.outcome !== ":human-reject") {
+    for (const event of cycle.events) {
+      if (!event.outcome.endsWith("-reject")) {
         continue;
       }
-      const bucket = event.outcome === ":critic-reject" ? "critic" : "human";
+      const bucket = event.outcome.slice(1, -"-reject".length);
       const seenCategoriesInEvent = new Set();
       const seenTagsInEvent = new Set();
       for (const tag of event.reasons) {
         const category = idToCategory.get(tag) ?? tag;
         if (!seenTagsInEvent.has(tag)) {
           seenTagsInEvent.add(tag);
-          const row = tagCounts.get(tag) ?? { tag, category, critic: 0, human: 0, total: 0 };
+          const row = tagCounts.get(tag) ?? { tag, category, conform: 0, critic: 0, human: 0, total: 0 };
           row[bucket] += 1;
           row.total += 1;
           tagCounts.set(tag, row);
         }
         if (!seenCategoriesInEvent.has(category)) {
           seenCategoriesInEvent.add(category);
-          const crow = catCounts.get(category) ?? { category, critic: 0, human: 0, total: 0 };
+          const crow = catCounts.get(category) ?? { category, conform: 0, critic: 0, human: 0, total: 0 };
           crow[bucket] += 1;
           crow.total += 1;
+          // The day of distilling itself holds the rejections that caused it.
+          const since = distilledAt.get(category);
+          if (since && event.at && event.at > since) {
+            crow.sinceBan ??= { critic: 0, human: 0 };
+            if (bucket !== "conform") crow.sinceBan[bucket] += 1;
+          }
           catCounts.set(category, crow);
         }
       }
@@ -268,19 +347,19 @@ function round1(value) {
 }
 
 function renderSummaryMap(s, extra = "") {
-  return `{${extra}:audits ${s.audits} :critic-rejects ${s.criticRejects} :critic-passes ${s.criticPasses} :human-rejects ${s.humanRejects} :clean-passes ${s.cleanPasses} :clean-pass-rate-pct ${s.cleanPassRatePct} :catch-rate-pct ${s.catchRatePct} :escape-rate-pct ${s.escapeRatePct}}`;
+  return `{${extra}:conform-passes ${s.conformPasses} :conform-rejects ${s.conformRejects} :audits ${s.audits} :critic-rejects ${s.criticRejects} :critic-passes ${s.criticPasses} :human-passes ${s.humanPasses} :human-rejects ${s.humanRejects} :unjudged ${s.unjudged} :clean-passes ${s.cleanPasses} :clean-pass-rate-pct ${s.cleanPassRatePct} :catch-rate-pct ${s.catchRatePct} :escape-rate-pct ${s.escapeRatePct}}`;
 }
 
 function renderEdn(data) {
   const cats = data.byCategory
-    .map((r) => `{:category ${r.category} :total ${r.total} :critic ${r.critic} :human ${r.human}}`)
+    .map((r) => `{:category ${r.category} :total ${r.total} :conform ${r.conform} :critic ${r.critic} :human ${r.human}${r.sinceBan ? ` :since-ban {:critic ${r.sinceBan.critic} :human ${r.sinceBan.human}}` : ""}}`)
     .join(" ");
   const tags = data.byTag
-    .map((r) => `{:tag ${r.tag} :category ${r.category} :total ${r.total} :critic ${r.critic} :human ${r.human}}`)
+    .map((r) => `{:tag ${r.tag} :category ${r.category} :total ${r.total} :conform ${r.conform} :critic ${r.critic} :human ${r.human}}`)
     .join(" ");
   const lines = [
     `{:file ${JSON.stringify(data.file)}`,
-    ` :eval ${data.evalEnabled ? ":on" : ":off"}`,
+    ` :eval :${data.evalMode}`,
     ` :graduation-ready ${data.graduationReady}`,
     ` :all ${renderSummaryMap(data.all)}`,
   ];
@@ -294,9 +373,9 @@ function renderEdn(data) {
 
 function renderText(data) {
   const fmt = (label, s) =>
-    `  ${label}: ${s.audits} audits | clean-pass: ${s.cleanPasses} (${s.cleanPassRatePct}%) | critic-reject: ${s.criticRejects} (catch ${s.catchRatePct}%) | pass: ${s.criticPasses} | human-reject: ${s.humanRejects} (escape ${s.escapeRatePct}%)`;
+    `  ${label}: conform: ${s.conformPasses} pass, ${s.conformRejects} reject | ${s.audits} audits | clean-pass: ${s.cleanPasses} (${s.cleanPassRatePct}% of judged, ${s.unjudged} unjudged) | critic-reject: ${s.criticRejects} (catch ${s.catchRatePct}%) | pass: ${s.criticPasses} | human-pass: ${s.humanPasses} | human-reject: ${s.humanRejects} (escape ${s.escapeRatePct}%)`;
   const lines = [
-    `stats: ${data.root} (${data.file}) [eval: ${data.evalEnabled ? "on" : "off"}]`,
+    `stats: ${data.root} (${data.file}) [eval: ${data.evalMode}]`,
     fmt("all-time", data.all),
   ];
   if (data.window) {
@@ -304,27 +383,26 @@ function renderText(data) {
   }
   if (data.graduationReady) {
     lines.push(
-      `  hint: clean-pass rate ${data.sampleCleanPct}% (>= 85% over >= 10 cycles) — ready to distill rules (/sdd-critic categorize) or coast with 'sdd-flow eval off'`,
+      `  hint: clean-pass rate ${data.sampleCleanPct}% (>= 85% over >= 10 cycles) — ready to distill rules (/sdd-distill) or keep conformance alone with 'sdd-flow eval conform'`,
     );
   }
   if (data.byCategory.length > 0) {
     lines.push("  hotspots (by category):");
     for (const r of data.byCategory) {
-      lines.push(`    ${r.category} — total ${r.total} (critic ${r.critic}, human ${r.human})`);
+      lines.push(`    ${r.category} — total ${r.total} (conform ${r.conform}, critic ${r.critic}, human ${r.human})${r.sinceBan ? ` — returned after its ban: critic ${r.sinceBan.critic}, human ${r.sinceBan.human}` : ""}`);
     }
   }
   return lines.join("\n");
 }
 
-async function loadEvalEnabled(root) {
+async function loadEvalMode(root) {
   await assertNoSymlinkPath(root, CONFIG_PATH);
   const raw = await readIfPresent(path.join(root, CONFIG_PATH));
-  if (!raw) return true;
+  if (!raw) return "on";
   try {
-    const parsed = JSON.parse(raw);
-    return parsed.eval !== false;
+    return evalModeOf(JSON.parse(raw)) ?? "on";
   } catch {
-    return true;
+    return "on";
   }
 }
 

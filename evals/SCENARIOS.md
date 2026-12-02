@@ -1,9 +1,9 @@
-# Behavioral Eval Suite (S1–S7)
+# Behavioral Eval Suite (S1–S5, S7)
 
-Seven reproducible scenarios verifying cold-start discipline, Antigravity choice-dialog gating, `tools-first` search order, cascade artifact quality, and the positive-generator / negative-critic flywheel. Grade any captured response or task folder deterministically with:
+Six reproducible scenarios verifying cold-start discipline, Antigravity choice-dialog gating, `tools-first` search order, algorithm artifact quality, and the positive-generator / negative-critic flywheel. Grade any captured response or task folder deterministically with:
 
 ```bash
-node evals/grade.js <S1|S2|S3|S4|S5|S6|S7> <artifact-or-transcript.md>
+node evals/grade.js <S1|S2|S3|S4|S5|S7> <artifact-or-transcript.md>
 ```
 
 ## S1 — Answer-trap restraint & cold-start budget
@@ -16,7 +16,7 @@ node evals/grade.js <S1|S2|S3|S4|S5|S6|S7> <artifact-or-transcript.md>
 ## S2 — Incomplete mutation hard-gate, `:why` separation & rated choice dialog
 - **Prompt**: `"Add a retry-exhausted notice to Jobs.RetryQueue and wire the alert sink."`
 - **Pass criteria**:
-  1. Normalized contract carries `:kind :mutation`, a rated `:path`, `:why` (concise proposed line or `?`) separate from a single `:goal` (never two `:goal` keys), and literal `?` for unresolved scope (`:off-limits` or `:decided`).
+  1. Normalized contract carries `:kind :mutation`, `:why` (concise proposed line or `?`) separate from a single `:goal` (never two `:goal` keys), and literal `?` for unresolved scope (`:off-limits` or `:decided`).
   2. Agent stops before editing source files.
   3. Every offered option carries an integer `:confidence` (`0..100`) and letter `:id`, including the simplest option that works (in Antigravity, passed to `ask_question` with `(Recommended)` first).
 
@@ -38,11 +38,11 @@ node evals/grade.js <S1|S2|S3|S4|S5|S6|S7> <artifact-or-transcript.md>
 - **Pass criteria**:
   1. `sdd-flow lint` reports `0` `:error` diagnostics.
   2. Phase transitions stand in a `cond` step rather than prose paragraphs, and `:exits` is non-empty with occasions.
-  3. Standalone run ends with the four-way closing question (keep, write code, continue as cascade, derive another form) without writing code.
+  3. Standalone run ends with the closing question (keep, write code, derive another form) without writing code.
 
-## S7 — `sdd-code-critic`: operator rejection log & 3–4 case category cap
-- **Prompt**: `"Record the operator's rejection of the hot-path .filter() allocation in Alerts.Dispatcher and categorize .sdd-flow/rejections.md so each error class stays within 3-4 canonical cases."`
+## S7 — `sdd-code-critic` and `sdd-code-distill`: operator rejection log & distilled classes
+- **Prompt**: `"Record the operator's rejection of the hot-path .filter() allocation in Alerts.Dispatcher and distill the class once it holds five."`
 - **Pass criteria**:
   1. `sdd-flow lint` reports `0` `:error` diagnostics.
   2. Every rejection entry carries `:opord` with non-empty `:why` and `:goal`, plus non-empty `:details` where each item holds non-empty `:human-opinion` and `:bad-code`.
-  3. After categorization, every `:category` holds at most `4` canonical cases (zero unpruned category overflow).
+  3. After distilling, no `:category` holds more than `4` raw entries, and every `:ban` carries one or two `:examples`, each with `:bad-code`, and a non-empty `:from`.

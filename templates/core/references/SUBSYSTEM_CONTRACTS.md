@@ -118,26 +118,37 @@
 
 ```clojure
 (def code-critic
-  {:is "an adversarial check run in a fresh subagent over the diff, the 5W OPORD, and the project's operator-rejection log — keeping negative examples out of the generator"
+  {:is "one fresh subagent, two steps over one reading of the diff — conformance, whether the code holds everything the task asked and nothing unasked; then the critic, whether it is good code by the 5W OPORD and the operator-rejection log — keeping negative examples out of the generator"
    :skill "sdd-code-critic — also reachable as /sdd-critic"
-   :modes #{:audit :record :categorize :on :off}
-   :toggle "sdd-flow eval [on|off|status] (or /sdd-critic on|off) sets boolean eval in .sdd-flow/config.json (default true): once sdd-flow stats reaches >= 85% clean-pass-rate over >= 10 cycles, the owner may distill rules (:categorize) or coast on clean :exemplars with eval off, and switch eval back on whenever regressions return — rejections.md and evals.edn stay intact"
-   :audit "runs in a fresh subagent before the human operator check in sdd-code-review: reads only the 5W OPORD, the diff, sdd-code-critic/examples.md, and .sdd-flow/rejections.md; always starts its reply with the literal token :pass (bare, zero commentary) or :reject followed immediately by [{:file :matched :why-bad :level}]"
-   :record "whenever the critic passed code that the human operator then rejects, appends {:id :at :category :opord {:why :goal :where} :details [{:human-opinion :bad-code :acceptable-when}]} to .sdd-flow/rejections.md"
-   :categorize "clusters .sdd-flow/rejections.md by :category (when any category exceeds 4 entries or on /sdd-critic categorize), proposes deterministic lint promotion where possible, and narrows each semantic category to 3-4 canonical cases — never generic text compaction"
+   :modes #{:audit :conform :record :on :off}
+   :toggle "sdd-flow eval [on|conform|off|status] sets eval in .sdd-flow/config.json (default on): on runs both steps, conform the first alone, off neither; a legacy true reads as on, false as off. Once sdd-flow stats reaches >= 85% clean-pass-rate over >= 10 cycles the owner judged, the owner may distill rules (def code-distill) or set conform, and return to on whenever regressions return — rejections.md and evals.edn stay intact"
+   :conform "each item of the task has a row with its place in the code and the call that proved it — the cheapest call that guarantees the answer, one step up only when it does not, :unproven to the owner when none does; additions are found from the diff and compared with # Added of the FLOW: declared ones go to the owner, undeclared ones reject as :invented"
+   :audit "conformance, and when it passes the critic step over the 5W OPORD, sdd-code-critic/examples.md and .sdd-flow/rejections.md; the reply is one map {:conform :critic}"
+   :recorder "the audit's subagent or a fresh one, from the operator's words handed over verbatim, before the fix — the session that writes code never opens the log"
+   :record "whenever the critic passed code that the human operator then rejects, appends {:id :at :category :opord {:why :goal :where} :details [{:human-opinion :context :bad-code :acceptable-when}]} to .sdd-flow/rejections.md"
    :log ".sdd-flow/rejections.md — owned by the project outside manifest.json; update and uninstall never touch it"
-   :stats ".sdd-flow/evals.edn — project-owned one-line telemetry updated via 'sdd-flow stats' on :audit and :record; survives update and uninstall; never read into generator or critic context"
+   :stats ".sdd-flow/evals.edn — project-owned one-line telemetry, one event per stage (conform, critic, human) with its task; a pass the owner has not judged counts as unjudged, never as clean; survives update and uninstall; never read into generator or critic context"
    :never #{"feeding rejections.md or :bad code snippets into the generator"
             "editing product source files from the critic"
             "summarizing concrete code rejections into vague prose platitudes"}})
 ```
 
 ```clojure
+(def code-distill
+  {:is "five rejections alike by meaning become what they teach — a linter, a positive rule where the project keeps its patterns (adapter :patterns, else .sdd-flow/patterns.md) and a short ban for the critic — never a shorter copy of them"
+   :skill "sdd-code-distill — also reachable as /sdd-distill"
+   :roles {:critic-subagent "drafts" :main-session "has it drafted, launches the back-test, asks the owner, writes the rule"}
+   :separation "a session that writes code gets the rule and the ban's sentence, never the rejected fragments"
+   :archive ".sdd-flow/rejections-archive.md — the originals, project-owned"
+   :never #{"writing without the owner's word" "a ban that was not back-tested replacing recorded rejections"}})
+```
+
+```clojure
 (def code-review
   {:is "the check that the change does what the task asked — by running the project's meters and checks, not by rereading the code as a stranger"
    :skill "sdd-code-review — also reachable as /sdd-review"
-   :runs "the adapter's meters and check tools, sdd-code-critic (:audit in a fresh subagent when eval is on, :record if the human rejects), and every row of # Acceptance"
-   :verdict "behavior — met, failed or pending; a failure names its level (:survey, :algorithm, or :code) so the root cause is fixed rather than patched"
+   :runs "the adapter's meters and check tools, sdd-code-critic (:audit when eval is on, :conform when it is conform, :record if the human rejects), and every row of # Acceptance"
+   :verdict "behavior — met, failed or pending; a failure names its level (:task, :survey, :algorithm, or :code) so the root cause is fixed rather than patched"
    :runs-in "the current session"
    :never #{"a green that rests on a deferral" "a failure without a level"}})
 ```

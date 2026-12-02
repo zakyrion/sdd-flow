@@ -9,6 +9,7 @@
                       :algorithm-lift "templates/skills/sdd-algorithm-lift/SKILL.md"
                       :code-survey "templates/skills/sdd-code-survey/SKILL.md"
                       :code-critic "templates/skills/sdd-code-critic/SKILL.md"
+                      :code-distill "templates/skills/sdd-code-distill/SKILL.md"
                       :code-review "templates/skills/sdd-code-review/SKILL.md"
                       :tool-skills "templates/skills/sdd-tool-skills/SKILL.md"}
    :entry-point :lifecycle ;; the other skills are reached through it, or called by name
@@ -69,6 +70,7 @@
                         ".agents/skills/sdd-algorithm-lift/SKILL.md"
                         ".agents/skills/sdd-code-survey/SKILL.md"
                         ".agents/skills/sdd-code-critic/SKILL.md"
+                        ".agents/skills/sdd-code-distill/SKILL.md"
                         ".agents/skills/sdd-code-review/SKILL.md"
                         ".agents/skills/sdd-tool-skills/SKILL.md"}}
  :rules "AGENTS.md and .agents/rules/*.md load automatically into <user_rules> by directory hierarchy — do not re-read AGENTS.md from disk when already injected"
@@ -89,6 +91,7 @@
           ".claude/skills/sdd-algorithm-lift/SKILL.md"
           ".claude/skills/sdd-code-survey/SKILL.md"
           ".claude/skills/sdd-code-critic/SKILL.md"
+          ".claude/skills/sdd-code-distill/SKILL.md"
           ".claude/skills/sdd-code-review/SKILL.md"
           ".claude/skills/sdd-tool-skills/SKILL.md"}
  :commands #{".claude/commands/sdd-flow/start.md"
@@ -102,13 +105,14 @@
              ".claude/commands/sdd-survey.md"
              ".claude/commands/sdd-sources.md"
              ".claude/commands/sdd-critic.md"
+             ".claude/commands/sdd-distill.md"
              ".claude/commands/sdd-review.md"
              ".claude/commands/sdd-tools.md"}
  :invocation {:implicit "skill auto-invocation by description"
               :explicit #{"/sdd-flow:start" "/sdd-flow:resume" "/sdd-flow:close"
                           "/sdd-flow:promote" "/sdd-research" "/sdd-project-init"
                           "/sdd-sketch" "/sdd-lift" "/sdd-survey" "/sdd-sources"
-                          "/sdd-critic" "/sdd-review" "/sdd-tools"}}
+                          "/sdd-critic" "/sdd-distill" "/sdd-review" "/sdd-tools"}}
  :choice-dialog "AskUserQuestion — one to four questions per call, two to four options each, a free «Other» added by the harness; the letter and the rating in each option's label"
  :narrowed (when (adapter-declares? :exclusive)
              (:then (drop-implicit-invocation!)

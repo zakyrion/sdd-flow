@@ -171,7 +171,7 @@
    :legacy "Flows/FLOW_<TASK>.md is read as a one-file folder; resume and close discover all shapes"
    :first-write "create immediately after confirmed task statement (research go) before research artifacts"
    :contains #{:raw-request :confirmed-normalized-contract :plan :findings :research-document
-               :decisions :disproven :attempted :progress :acceptance :resume-context}
+               :decisions :disproven :attempted :added :progress :acceptance :resume-context}
    :progress-keys "closed schema (:status :completed :current :remaining :stage :variant :mode :next :next-invocation :blocker :blocked-by :operation :active-mission :resume-context) — enforced by :form/progress-shape"
    :satellites "ALGO_* and RESEARCH_* stay reference/on-demand — never in global session-start read: always"
    :roles #{:cross-session-memory :change-history :execution-contract}
@@ -383,7 +383,7 @@
   {:requires #{:confirmed-implementation-map :fresh-go :active-flow}
    :order (-> "smallest safe change following (def code-writing)"
               "proportional verification"
-              "acceptance meters and sdd-code-critic when eval is on"
+              "acceptance meters, then the audit eval asks for — conformance, critic"
               "diagnostic reread"
               "FLOW close")
    :scope "only the confirmed map"
@@ -397,11 +397,13 @@
 
 ```clojure
 (def code-writing
-  {:exemplars "anchor on positive :exemplars (:patterns, :templates, {:live-code [...]}, or :none) — never feed rejections.md or :bad snippets into code generation"
+  {:exemplars "anchor on positive :exemplars (:patterns, :templates, {:live-code [...]}, or :none) — never feed rejections.md, its archive or :bad snippets into code generation"
+   :patterns "before writing, look through the project's positive rules — the document the adapter names under :patterns, else .sdd-flow/patterns.md — and read only the entries whose :where, or opening line in a free-form rule, covers the code being changed; they bind whatever :exemplars says"
    :inline-threshold "keep a short linear flow (< ~35 lines where each step runs once) inline as one readable paragraph in the entry method — never invent artificial single-use pass-through helpers"
    :state-machine "branch on state in the entry method itself (condition -> method, one line per state) with zero repeated state guards inside callees; store and poll contract operations directly"
    :state-lifetime "values used within one step or frame stay locals or parameters — instance fields hold only state that genuinely survives across frames or steps"
    :summaries "two-tier for RAG and symbol navigation: every declared type and public/entry method carries a concise 1-2 sentence summary where sentence one states purpose (what consumers or the product get from it) and sentence two states mechanism/contract — mechanism never replaces purpose; no <param>/<returns> bloat"
+   :added "what the code holds beyond the task — a behavior, a public contract, surviving state, a dependency, a setting — is written into # Added of the FLOW with its :why while the code is written; the audit finds additions on its own and an undeclared one is rejected as :invented"
    :delegation "when delegating disjoint files to fresh worker subagents, pass a compact 5W brief {:who :what :when :where :why} plus positive :exemplars — never raw session chat"})
 ```
 
@@ -422,7 +424,8 @@
   {:result :required
    :accept :when-present
    :diagnostic :when-code-changed
-   :critic "when code changed and eval is on (.sdd-flow/config.json eval != false, toggled via sdd-flow eval on|off)"
+   :conformance "when code changed and sdd-flow eval is on or conform — every asked item proven in the code, nothing unasked left unaccepted"
+   :critic "when code changed and sdd-flow eval is on"
    :runtime :when-only-user-can-verify
    :commit :only-when-requested
    :research-document "archived with its linking FLOW"

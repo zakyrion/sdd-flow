@@ -85,10 +85,13 @@ test("eval grader S4 and S5 pass sketch examples.md and catch orphan data or lab
   assert.ok(leaky.failures.some((m) => m.includes("bare decision/contra id")));
 });
 
-test("eval grader S7 passes sdd-code-critic examples.md and enforces 4-case category cap", async () => {
+test("eval grader S7 passes the critic and distill examples and flags a class left undistilled", async () => {
   const criticEx = path.join(ROOT, "templates/skills/sdd-code-critic/examples.md");
   const s7 = await gradeScenario("S7", criticEx, { categorized: true });
   assert.equal(s7.ok, true, s7.failures.join("; "));
+
+  const distilled = await gradeScenario("S7", path.join(ROOT, "templates/skills/sdd-code-distill/examples.md"), { categorized: true });
+  assert.equal(distilled.ok, true, distilled.failures.join("; "));
 
   const entries = Array.from({ length: 5 }, (_, i) =>
     `{:id :r-${i + 1} :at "2026-11-25" :category :alloc :opord {:why "w" :goal "g" :where "f"} :details [{:human-opinion "bad ${i}" :bad-code "x.filter()"}]}`,
@@ -98,5 +101,5 @@ test("eval grader S7 passes sdd-code-critic examples.md and enforces 4-case cate
     (f) => gradeScenario("S7", f, { categorized: true }),
   );
   assert.equal(overflow.ok, false);
-  assert.ok(overflow.failures.some((m) => m.includes("> 4 canonical cap")));
+  assert.ok(overflow.failures.some((m) => m.includes("> 4 undistilled")));
 });

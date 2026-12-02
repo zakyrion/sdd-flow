@@ -13,6 +13,8 @@
 
 ```clojure
 {:entry ^:optional ?   ;; the document reading starts from, when the project decrees one; omit or leave empty on :greenfield
+ :patterns ^:optional ? ;; the document that keeps positive code rules; without it distilled rules go to .sdd-flow/patterns.md
+ :patterns-form ^:optional ? ;; :framework | :free — how a distilled rule is written; unset, the owner is asked
  :read-always #{}      ;; documents to read every session
  :never-preload #{}    ;; documents that must not be pulled in without their trigger
  :missing "no entry declared — the framework starts from the task, as it does by default"}
@@ -29,7 +31,8 @@
   :because ?          ;; why it beats reading files there
   :instead-of ?       ;; the search or reading it replaces
   :never-for ?        ;; what it must not be used for
-  :invoke ?}]         ;; the literal command or tool name
+  :invoke ?           ;; the literal command or tool name
+  :proves ^:optional #{:exists :wired :behavior}}] ;; what it proves in the conformance check; mark only what its answer guarantees
 ```
 
 # Traps

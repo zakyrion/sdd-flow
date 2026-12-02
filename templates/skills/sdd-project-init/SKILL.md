@@ -57,7 +57,7 @@ description: MANUAL ONLY — invoke ONLY when the developer explicitly runs /sdd
  :means "a clean or early-stage repository that wants sdd-flow wired cleanly from day one"
  :scan (-> (:scan-1 "read .sdd-flow/config.json to see which agent harnesses are installed (antigravity, claude) and check whether AGENTS.md or CLAUDE.md already exists")
            (:scan-2 "inspect root stack manifests only (package.json, pyproject.toml, Cargo.toml, go.mod, *.sln, ProjectSettings/ProjectVersion.txt, Makefile, .github/workflows/*) to detect real test, lint, and check commands for # Meters")
-           (:scan-3 "check live MCP servers and repo CLIs available in this session; test any candidate search/check tool with one real call before proposing it in # Tools"))
+           (:scan-3 "check live MCP servers and repo CLIs available in this session; test any candidate search/check tool with one real call before proposing it in # Tools, and mark with :proves the ones that can show a symbol exists, show it is wired, or run a behavior — mark only what its answer guarantees; the conformance check takes the cheapest call that guarantees its row"))
  :propose {:adapter ".sdd-flow/project.md (:adapter-version 2, :mode :greenfield) with detected # Meters, verified # Tools (or []), and empty [] for # Traps and # Ceremonies"
            :starter-docs "starter AGENTS.md (when antigravity is installed) and/or CLAUDE.md (when claude is installed), wrapped in BEGIN SDD-FLOW: starter / END SDD-FLOW: starter when creating a new file or BEGIN SDD-FLOW: pointer / END SDD-FLOW: pointer when appending to an existing file"
            :tool-skills "mention /sdd-tools as an optional next step only when verified search tools were found"}
@@ -91,8 +91,8 @@ description: MANUAL ONLY — invoke ONLY when the developer explicitly runs /sdd
 ```
 
 ```clojure
-(-> (:read-1 "what the project says an agent must read, and in what order (# Entry)")
-    (:read-2 "what tools it already owns — for each, the situation in which it MUST be used and why, the search it replaces, and what it must not be used for (PROJECT_ADAPTER.md (def tool-orders)); each checked by one real call (# Tools)")
+(-> (:read-1 "what the project says an agent must read, and in what order, and the document that keeps its positive code rules when it has one (# Entry :patterns), asking the owner once how distilled rules are written there (:patterns-form)")
+    (:read-2 "what tools it already owns — for each, the situation in which it MUST be used and why, the search it replaces, and what it must not be used for (PROJECT_ADAPTER.md (def tool-orders)); each checked by one real call, with :proves on those that can show code is there, wired or behaving (# Tools)")
     (:read-2b "what traps its code and libraries hold that are expensive to rediscover (# Traps)")
     (:read-3 "what commands mean done here (# Meters)")
     (:read-4 "what must never be run, read, or written (# Bans)")

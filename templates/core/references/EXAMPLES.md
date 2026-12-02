@@ -187,7 +187,7 @@
     (:research-2 "follow-up pass when answers open new questions")
     (:plan "implementation task map")
     (:confirm "fresh implementation go")
-    (:execute "execute confirmed scope under (def code-writing) + critic when eval is on")
+    (:execute "execute confirmed scope under (def code-writing) + the audit eval asks for")
     (:accept "all meters at target")
     (:archive "completed FLOW moved to Flows/Archive/"))
 ```

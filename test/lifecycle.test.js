@@ -534,6 +534,7 @@ test("installed contract carries Operation -> Sub-missions, code-writing laws, a
       "(def sources-mode",
       "(def code-survey",
       "(def code-critic",
+      "(def code-distill",
       "(def code-review",
       "(def tool-skills",
       "(def owner-brief",
@@ -628,8 +629,14 @@ const ALGORITHM_SKILLS = [
   {
     skill: "sdd-code-critic",
     command: "sdd-critic",
-    markers: ["name: sdd-code-critic", "# Audit", "# Verdict", "# Record", "# Categorize", "examples.md", "(def audit", "(def record-rejection", "(def categorize", ".sdd-flow/rejections.md"],
-    companionExamples: ["# Built-in code traps", "# Example: operator rejection entry", "# Example: categorized cluster and critic verdict"],
+    markers: ["name: sdd-code-critic", "# Audit", "# Conform", "(def conform-tools", "(def from-code", "# Verdict", "# Record", "examples.md", "(def audit", "(def record-rejection", ":before-the-fix", ":alike", ".sdd-flow/rejections.md"],
+    companionExamples: ["# Built-in code traps", "# Example: conformance, bad and good", "# Example: the cheapest call that guarantees", "# Example: operator rejection entry", "# Example: critic verdict"],
+  },
+  {
+    skill: "sdd-code-distill",
+    command: "sdd-distill",
+    markers: ["name: sdd-code-distill", "# Draft", "# Settle", "# After", "(def back-test", "(def hand-back", ":rule-forms", ":free", "rejections-archive.md"],
+    companionExamples: ["# Example: a distilled class", "# Example: what the author's session hears"],
   },
   {
     skill: "sdd-code-review",
@@ -644,7 +651,7 @@ test("every skill that stops for the owner tells it as the owner's brief", async
   await withFixture(async (root) => {
     await initProject(root, ["claude"]);
     const read = (skill) => fs.readFile(path.join(root, `.claude/skills/${skill}/SKILL.md`), "utf8");
-    for (const skill of ["sdd-code-survey", "sdd-algorithm-sketch", "sdd-algorithm-lift", "sdd-code-critic", "sdd-tool-skills", "sdd-deep-research", "sdd-project-init"]) {
+    for (const skill of ["sdd-code-survey", "sdd-algorithm-sketch", "sdd-algorithm-lift", "sdd-code-distill", "sdd-tool-skills", "sdd-deep-research", "sdd-project-init"]) {
       const text = await read(skill);
       assert.ok(text.includes(":owner {:brief"), `${skill} carries no copy of the owner's brief`);
       assert.ok(text.includes("«1A, 2B, 3 — as you propose»"), `${skill} does not state the answer form`);

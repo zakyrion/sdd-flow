@@ -52,6 +52,7 @@
 (def adapter-writers
   {:sdd-project-init "the whole adapter, invoked manually by the developer in :greenfield or :mature mode and confirmed in # Report"
    :sdd-tool-skills "entries into # Tools for the tools its generated skills order, each confirmed — :use-when names the skill; where no adapter exists, it creates one from the skeleton holding only # Tools and # Traps, also confirmed"
+   :sdd-code-review "one entry into # Tools for a live tool the conformance check discovered — shown and confirmed by the owner"
    :sdd-code-survey "one entry at a time into # Traps — only what is expensive to rediscover, each entry shown and confirmed by the owner"
    :never #{"an entry the owner did not confirm" "a tool the adapter's bans forbid"}})
 ```
@@ -67,7 +68,8 @@
            :because "why it beats reading files there"
            :instead-of "the search or reading it replaces"
            :never-for "what it must not be used for"
-           :invoke "the literal command or tool name"}
+           :invoke "the literal command or tool name"
+           :proves "optional, #{:exists :wired :behavior} — what a call to it proves in the conformance check (sdd-code-critic (def conform-tools))"}
    :older ":prefer-when in an adapter written before this entry is read as :use-when"
    :checked "an entry is proposed only after one real call succeeded — a listed tool is not a working tool"
    :binds "the lifecycle's research, sdd-code-survey and the first leg of sdd-deep-research (FLOW_CONTRACT.md (def tools-first))"
@@ -109,5 +111,6 @@
   {:our-territory "delete the files — nothing else was changed"
    :project-territory "only removable marked blocks were ever written; unlink strips them"
    :requires "every write into a document the project owns is bounded by markers carrying the block id"
-   :never "an unmarked edit inside a document the project owns"})
+   :patterns "a rule distilled into the project's patterns document is project knowledge — confirmed word for word, unmarked, kept by rollback"
+   :never "any other unmarked edit inside a document the project owns"})
 ```

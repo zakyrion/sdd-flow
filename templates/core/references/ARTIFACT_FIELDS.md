@@ -5,16 +5,22 @@
   {:finding {:verified-by "what established it — the tool and its call, or the read and the file; a search or whole-file read where a registered tool answers says why the tool could not"}
    :trap {:trap "what misbehaves" :where "file, symbol or library" :avoid "what to do instead" :verified-by "how it was established"}
    :review-failure {:what "what failed"
-                    :level "#{:survey :algorithm :code} — where the fault lives"
+                    :level "#{:task :survey :algorithm :code} — where the fault lives"
                     :returns-to "the step to revisit"}
    :rejection {:id "an :r- keyword"
                :at "the date the human operator rejected the code"
-               :category "error class keyword used to cap examples at 3-4 canonical cases per class"
+               :category "error class keyword — unified by meaning when the class is distilled"
                :opord "{:why :goal :where} of the task where the code failed"
-               :details "[{:human-opinion :bad-code :acceptable-when}] — what was wrong, the rejected snippet, and optional false-positive boundary"}
-   :critic-report {:verdict "#{:pass :reject}"
-                   :findings "[{:file :matched :why-bad :level}] — concrete violations against OPORD or rejections.md"}
-   :eval-stat "{:at :outcome #{:pass :critic-reject :human-reject} :on [:reason ...] :task :id} — one-line telemetry event in .sdd-flow/evals.edn, aggregated by sdd-flow stats"
+               :details "[{:human-opinion :context :bad-code :acceptable-when}] — what was wrong, where it stands, the fragment alone, and optional false-positive boundary"}
+   :ban {:id "a :ban- keyword" :category "the class" :distilled-at "the date" :ban "one sentence" :examples "one or two {:context :bad-code :acceptable-when}" :rule "where the positive rule stands, or :none" :from "the archived :r- ids"}
+   :patterns-form "#{:framework :free} — a rule as the :pattern map below, or as the agent judges best, opening with the code it governs"
+   :pattern {:pattern "keyword" :where "the code it governs" :do "the rule" :template "clean code" :why "what it protects"}
+   :conform-row {:item "what the task asked, in its words" :status "#{:present :missing :partial :contradicts :off-limits :unproven :owner}" :at "file:line" :proof "#{:exists :wired :behavior}" :by "the tool call that showed it"}
+   :from-code {:from-code "what the code holds that no item asks for" :at "file:line" :by "the tool call that showed it"}
+   :added {:added "an addition its author declared in # Added" :at "file:line" :why "why the task could not be done without it" :status "#{:open :accepted :removed}"}
+   :audit-report {:conform "{:verdict #{:pass :reject :pending} :rows :from-code :ambiguous :discovered}"
+                  :critic "{:verdict #{:pass :reject} :findings [{:file :matched :why-bad :level}]} — present only when the step ran"}
+   :eval-stat "{:at :outcome #{:conform-pass :conform-reject :pass :critic-reject :human-pass :human-reject} :on [:reason ...] :task :id :why} — one-line telemetry event in .sdd-flow/evals.edn, aggregated by sdd-flow stats; :pass is the critic's; :conform-reject always carries :why"
    :amendment {:amendment "an :a- keyword" :received-at "the date" :raw-request "verbatim" :normalized "the IR" :confirmed "the owner's word"}
    :authority "FLOW_CONTRACT.md, sdd-code-critic, and sdd-code-review define the rules; this map is the reading of the keys"})
 ```

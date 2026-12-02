@@ -156,6 +156,18 @@ export async function gradeScenario(scenario, targetPath, options = {}) {
     const categoryCounts = new Map();
     walk({ type: "vector", values: forms }, (n) => {
       if (n.type !== "map") return;
+      const ban = field(n, ":ban");
+      if (ban?.type === "string" && field(n, ":category")) {
+        sawRejection = true;
+        const examples = field(n, ":examples");
+        const from = field(n, ":from");
+        const fragments = examples?.type === "vector" ? examples.values : [];
+        if (fragments.length < 1 || fragments.length > 2 || fragments.some((e) => field(e, ":bad-code")?.type !== "string")) {
+          failures.push("a :ban needs one or two :examples, each with :bad-code");
+        }
+        if (from?.type !== "vector" || from.values.length === 0) failures.push("a :ban needs a non-empty :from");
+        return;
+      }
       const opord = field(n, ":opord");
       const details = field(n, ":details");
       if (!opord) return;
@@ -190,7 +202,7 @@ export async function gradeScenario(scenario, targetPath, options = {}) {
     if (!sawRejection) failures.push("no operator rejection entry {:opord :details} found");
     if (options.categorized) {
       for (const [cat, count] of categoryCounts.entries()) {
-        if (count > 4) failures.push(`category ${cat} has ${count} entries (> 4 canonical cap)`);
+        if (count > 4) failures.push(`category ${cat} has ${count} entries (> 4 undistilled)`);
       }
     }
     return { ok: failures.length === 0, scenario, failures };

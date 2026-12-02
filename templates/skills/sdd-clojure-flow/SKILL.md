@@ -117,7 +117,8 @@ description: Normalize prose or Clojure engineering requests into canonical Cloj
  :alone {"/sdd-survey" "survey the code, the project's tool skills first"
          "/sdd-tools" "turn the project's search tools into generated skills, one per kind of question, with their registry"
          "/sdd-sources" "the primary source of every rule a design leans on, and whether a ready solution exists"
-         "/sdd-critic" "audit code in a fresh subagent against OPORD and .sdd-flow/rejections.md, record human rejections, or categorize error classes"
+         "/sdd-critic" "audit code in one fresh subagent — conformance to the task, then quality; or record human rejections"
+         "/sdd-distill" "repeated rejections of one kind into a linter, a positive rule and a short ban"
          "/sdd-review" "a change checked by the project's meters and checks"}
  :rule "each may be proposed with a rating when it fits; the owner switches it on"}
 ```

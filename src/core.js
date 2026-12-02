@@ -61,6 +61,7 @@ const CORE_FILES = [
 const CODE_SKILLS = [
   "sdd-code-survey",
   "sdd-code-critic",
+  "sdd-code-distill",
   "sdd-code-review",
   "sdd-tool-skills",
 ];
@@ -81,6 +82,7 @@ const CODE_COMMANDS = [
   "sdd-survey",
   "sdd-sources",
   "sdd-critic",
+  "sdd-distill",
   "sdd-review",
   "sdd-tools",
 ];
@@ -603,9 +605,9 @@ function assertSchema(value, relativePath) {
   if (
     relativePath === CONFIG_PATH &&
     value.eval !== undefined &&
-    typeof value.eval !== "boolean"
+    evalModeOf(value) === null
   ) {
-    throw new Error(`${relativePath}: eval must be a boolean`);
+    throw new Error(`${relativePath}: eval must be one of ${EVAL_MODES.join(", ")} (or a legacy boolean)`);
   }
 }
 
@@ -745,31 +747,34 @@ function sameArray(left, right) {
   );
 }
 
+export const EVAL_MODES = ["on", "conform", "off"];
+
+// Booleans are what 0.8.0–0.8.2 wrote: true was the critic on, false was it off.
+// Returns null for a value that names no mode.
+export function evalModeOf(config) {
+  const value = config?.eval;
+  if (value === undefined || value === true) return "on";
+  if (value === false) return "off";
+  return EVAL_MODES.includes(value) ? value : null;
+}
+
 export async function evalCycleStatus(projectPath = ".") {
   const root = await existingDirectory(projectPath);
   await assertNoSymlinkPath(root, CONFIG_PATH);
   const config = await requireJson(root, CONFIG_PATH);
   assertSchema(config, CONFIG_PATH);
-  return {
-    action: "eval-status",
-    root,
-    enabled: config.eval !== false,
-  };
+  return { action: "eval-status", root, mode: evalModeOf(config) };
 }
 
-export async function setEvalCycle(projectPath = ".", enabled) {
-  if (typeof enabled !== "boolean") {
-    throw new Error("setEvalCycle requires a boolean");
+export async function setEvalCycle(projectPath, mode) {
+  if (!EVAL_MODES.includes(mode)) {
+    throw new Error(`eval mode must be one of ${EVAL_MODES.join(", ")}`);
   }
   const root = await existingDirectory(projectPath);
   await assertNoSymlinkPath(root, CONFIG_PATH);
   const config = await requireJson(root, CONFIG_PATH);
-  assertSchema(config, CONFIG_PATH);
-  const next = { ...config, eval: enabled };
-  await writeJsonAtomic(root, CONFIG_PATH, next);
-  return {
-    action: "eval-updated",
-    root,
-    enabled,
-  };
+  // A value no mode names is what this command repairs.
+  assertSchema({ ...config, eval: mode }, CONFIG_PATH);
+  await writeJsonAtomic(root, CONFIG_PATH, { ...config, eval: mode });
+  return { action: "eval-updated", root, mode };
 }

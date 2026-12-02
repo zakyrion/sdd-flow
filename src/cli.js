@@ -1,4 +1,5 @@
 import {
+  EVAL_MODES,
   diffProject,
   doctorProject,
   evalCycleStatus,
@@ -9,7 +10,7 @@ import {
   updateProject,
 } from "./core.js";
 import { lint } from "./analyzer.js";
-import { recordStat, reportStats } from "./stats.js";
+import { OUTCOMES, recordStat, reportStats } from "./stats.js";
 
 const HELP = `Usage:
   sdd-flow init [project] --tools antigravity,claude [--force]
@@ -20,8 +21,9 @@ const HELP = `Usage:
   sdd-flow uninstall [project]
   sdd-flow lint <path> [--text]
   sdd-flow stats [project] [--last N] [--text]
-  sdd-flow stats <pass|critic-reject|human-reject> [project] [:reason...] [--on tag] [--task id]
-  sdd-flow eval [on|off|status] [project]
+  sdd-flow stats <conform-pass|conform-reject|pass|critic-reject|human-pass|human-reject>
+                 [project] [:reason...] [--on tag] [--task id] [--why "text"]
+  sdd-flow eval [on|conform|off|status] [project]
 
 Commands:
   init       Install the shared contract and selected native adapters.
@@ -32,7 +34,7 @@ Commands:
   uninstall  Remove only unmodified managed artifacts; preserve config and FLOWs.
   lint       Report form diagnostics for a task folder or one document.
   stats      Record or report zero-read eval and rejection telemetry (.sdd-flow/evals.edn).
-  eval       Inspect or toggle the adversarial critic eval cycle (.sdd-flow/config.json).
+  eval       Inspect or set the eval cycle: on = conformance and critic, conform = conformance only, off = neither.
 
 Notes:
   init never touches AGENTS.md or CLAUDE.md. Writing into a document the project
@@ -100,12 +102,13 @@ export async function main(argv) {
     result =
       parsed.evalMode === "status"
         ? await evalCycleStatus(parsed.project)
-        : await setEvalCycle(parsed.project, parsed.evalMode === "on");
+        : await setEvalCycle(parsed.project, parsed.evalMode);
   } else if (parsed.command === "stats") {
     if (parsed.statsAction) {
       result = await recordStat(parsed.project, parsed.statsAction, {
         reasons: parsed.reasons,
         task: parsed.task,
+        why: parsed.why,
       });
     } else {
       result = await reportStats(parsed.project, {
@@ -201,10 +204,10 @@ function formatResult(result) {
     return `stats: ${result.entry} -> ${result.file}`;
   }
   if (result.action === "eval-status") {
-    return `eval: ${result.enabled ? "on" : "off"} (${result.root})`;
+    return `eval: ${result.mode} (${result.root})`;
   }
   if (result.action === "eval-updated") {
-    return `eval: ${result.enabled ? "on" : "off"} -> .sdd-flow/config.json (${result.root})`;
+    return `eval: ${result.mode} -> .sdd-flow/config.json (${result.root})`;
   }
   return `doctor: ${result.root} clean (${result.managedFiles} managed files)`;
 }
@@ -236,10 +239,9 @@ function formatDiff(result) {
 }
 
 function parseStatsArguments(rest) {
-  const outcomes = new Set(["pass", "critic-reject", "human-reject"]);
   let statsAction = null;
   let index = 0;
-  if (rest[0] && outcomes.has(rest[0])) {
+  if (rest[0] && OUTCOMES.has(rest[0])) {
     statsAction = rest[0];
     index = 1;
   }
@@ -248,6 +250,7 @@ function parseStatsArguments(rest) {
   let text = false;
   let last = null;
   let task = null;
+  let why = null;
   const reasons = [];
 
   for (; index < rest.length; index += 1) {
@@ -279,6 +282,14 @@ function parseStatsArguments(rest) {
     } else if (arg.startsWith("--task=")) {
       if (!statsAction) throw new Error("stats report does not accept --task");
       task = arg.slice("--task=".length);
+    } else if (arg === "--why") {
+      if (!statsAction) throw new Error("stats report does not accept --why");
+      index += 1;
+      if (index >= rest.length) throw new Error("--why requires text");
+      why = rest[index];
+    } else if (arg.startsWith("--why=")) {
+      if (!statsAction) throw new Error("stats report does not accept --why");
+      why = arg.slice("--why=".length);
     } else if (arg.startsWith(":")) {
       if (!statsAction) throw new Error(`unexpected tag in stats report: ${arg}`);
       reasons.push(arg);
@@ -291,11 +302,11 @@ function parseStatsArguments(rest) {
       throw new Error(`unexpected argument: ${arg}`);
     }
   }
-  return { command: "stats", statsAction, project, reasons, task, last, text, help: false };
+  return { command: "stats", statsAction, project, reasons, task, why, last, text, help: false };
 }
 
 function parseEvalArguments(rest) {
-  const modes = new Set(["on", "off", "status"]);
+  const modes = new Set([...EVAL_MODES, "status"]);
   let evalMode = "status";
   let modeSet = false;
   let project = ".";
