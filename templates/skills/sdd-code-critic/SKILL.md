@@ -60,6 +60,7 @@ description: Audit written code in a fresh subagent against the 5W OPORD and neg
    :target ".sdd-flow/rejections.md — create from .sdd-flow/templates/REJECTIONS.md when absent; project-owned outside manifest.json"
    :entry "{:id :r-N :at \"YYYY-MM-DD\" :category :error-class :opord {:why \"...\" :goal \"...\" :where \"...\"} :details [{:human-opinion \"what was wrong from the operator's point of view\" :bad-code \"the rejected snippet or shape\" :acceptable-when \"optional boundary when a similar shape is valid\"}]}"
    :lint "run sdd-flow lint .sdd-flow/rejections.md after writing"
+   :stats "append one telemetry row via 'sdd-flow stats human-reject <:category> <:id>' — never read .sdd-flow/evals.edn into context"
    :overflow-trigger "when any :category exceeds 4 entries (or uncategorized entries exceed 8), tell the owner and offer :categorize"})
 ```
 
@@ -70,7 +71,7 @@ description: Audit written code in a fresh subagent against the 5W OPORD and neg
   {:when "any :category in .sdd-flow/rejections.md holds more than 4 cases, or the owner invokes /sdd-critic categorize"
    :why-not-compact "generic text summarization blurs concrete code failures into vague advice that models ignore; clustering preserves real code shapes within a bounded token budget"
    :steps (-> (:step-1 "group all entries in .sdd-flow/rejections.md by recurring error class (:category)")
-              (:step-2 "identify any class that a deterministic project meter or linter can enforce at zero token cost, and propose promoting it")
+              (:step-2 "run 'sdd-flow stats --text' to inspect top failure hotspots, identify any class a deterministic meter or linter can enforce at zero token cost, and propose promoting it")
               (:step-3 "for each semantic category, select the 3-4 sharpest canonical {:human-opinion :bad-code :acceptable-when} cases that cover the whole class and drop redundant duplicates")
               (:step-4 "present the proposed narrowed set to the owner and write .sdd-flow/rejections.md only after confirmation"))
    :owner {:brief "one screen of prose: which error categories emerged, which cases can become deterministic checks, and how each category narrows to 3-4 canonical cases"

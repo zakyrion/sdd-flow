@@ -49,6 +49,7 @@
                :details "[{:human-opinion :bad-code :acceptable-when}] — what was wrong, the rejected snippet, and optional false-positive boundary"}
    :critic-report {:verdict "#{:pass :reject}"
                    :findings "[{:file :matched :why-bad :level}] — concrete violations against OPORD or rejections.md"}
+   :eval-stat "{:at :outcome #{:pass :critic-reject :human-reject} :on [:reason ...] :task :id} — one-line telemetry event in .sdd-flow/evals.edn, aggregated by sdd-flow stats"
    :auto-decided {:id "the register's next number"
                   :auto-decided true
                   :status :auto

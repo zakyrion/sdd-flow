@@ -7,6 +7,7 @@ import {
   updateProject,
 } from "./core.js";
 import { lint } from "./analyzer.js";
+import { recordStat, reportStats } from "./stats.js";
 
 const HELP = `Usage:
   sdd-flow init [project] --tools antigravity,claude [--force]
@@ -16,6 +17,8 @@ const HELP = `Usage:
   sdd-flow unlink [project] [--file path]...
   sdd-flow uninstall [project]
   sdd-flow lint <path> [--text]
+  sdd-flow stats [project] [--last N] [--text]
+  sdd-flow stats <pass|critic-reject|human-reject> [project] [:reason...] [--on tag] [--task id]
 
 Commands:
   init       Install the shared contract and selected native adapters.
@@ -25,6 +28,7 @@ Commands:
   unlink     Strip sdd-flow marked blocks from documents the project owns.
   uninstall  Remove only unmodified managed artifacts; preserve config and FLOWs.
   lint       Report form diagnostics for a task folder or one document.
+  stats      Record or report zero-read eval and rejection telemetry (.sdd-flow/evals.edn).
 
 Notes:
   init never touches AGENTS.md or CLAUDE.md. Writing into a document the project
@@ -88,6 +92,18 @@ export async function main(argv) {
       throw new Error(`lint found ${errorCount} error(s)`);
     }
     return;
+  } else if (parsed.command === "stats") {
+    if (parsed.statsAction) {
+      result = await recordStat(parsed.project, parsed.statsAction, {
+        reasons: parsed.reasons,
+        task: parsed.task,
+      });
+    } else {
+      result = await reportStats(parsed.project, {
+        last: parsed.last,
+        text: parsed.text,
+      });
+    }
   } else {
     throw new Error(`unknown command: ${parsed.command}\n\n${HELP}`);
   }
@@ -100,6 +116,9 @@ export function parseArguments(argv) {
     return { help: true };
   }
   const command = argv[0];
+  if (command === "stats") {
+    return parseStatsArguments(argv.slice(1));
+  }
   let project = ".";
   let tools = null;
   let force = false;
@@ -163,8 +182,11 @@ function formatResult(result) {
   if (result.action === "uninstalled") {
     return `uninstalled: ${result.root} (${result.removed.length} managed files removed; config and FLOWs preserved)`;
   }
-  if (result.action === "linted") {
+  if (result.action === "linted" || result.action === "stats-reported") {
     return result.report;
+  }
+  if (result.action === "stats-recorded") {
+    return `stats: ${result.entry} -> ${result.file}`;
   }
   return `doctor: ${result.root} clean (${result.managedFiles} managed files)`;
 }
@@ -193,4 +215,63 @@ function formatDiff(result) {
     lines.push(`  not copied here: ${result.canonOnly.join(", ")}`);
   }
   return lines.join("\n");
+}
+
+function parseStatsArguments(rest) {
+  const outcomes = new Set(["pass", "critic-reject", "human-reject"]);
+  let statsAction = null;
+  let index = 0;
+  if (rest[0] && outcomes.has(rest[0])) {
+    statsAction = rest[0];
+    index = 1;
+  }
+  let project = ".";
+  let projectSet = false;
+  let text = false;
+  let last = null;
+  let task = null;
+  const reasons = [];
+
+  for (; index < rest.length; index += 1) {
+    const arg = rest[index];
+    if (arg === "--text") {
+      if (statsAction) throw new Error("stats record does not accept --text");
+      text = true;
+    } else if (arg === "--last") {
+      if (statsAction) throw new Error("stats record does not accept --last");
+      index += 1;
+      if (index >= rest.length) throw new Error("--last requires a positive integer");
+      last = Number(rest[index]);
+    } else if (arg.startsWith("--last=")) {
+      if (statsAction) throw new Error("stats record does not accept --last");
+      last = Number(arg.slice("--last=".length));
+    } else if (arg === "--on") {
+      if (!statsAction) throw new Error("stats report does not accept --on");
+      index += 1;
+      if (index >= rest.length) throw new Error("--on requires a tag");
+      reasons.push(...rest[index].split(",").filter(Boolean));
+    } else if (arg.startsWith("--on=")) {
+      if (!statsAction) throw new Error("stats report does not accept --on");
+      reasons.push(...arg.slice("--on=".length).split(",").filter(Boolean));
+    } else if (arg === "--task") {
+      if (!statsAction) throw new Error("stats report does not accept --task");
+      index += 1;
+      if (index >= rest.length) throw new Error("--task requires an id");
+      task = rest[index];
+    } else if (arg.startsWith("--task=")) {
+      if (!statsAction) throw new Error("stats report does not accept --task");
+      task = arg.slice("--task=".length);
+    } else if (arg.startsWith(":")) {
+      if (!statsAction) throw new Error(`unexpected tag in stats report: ${arg}`);
+      reasons.push(arg);
+    } else if (arg.startsWith("-")) {
+      throw new Error(`unknown option: ${arg}`);
+    } else if (!projectSet) {
+      project = arg;
+      projectSet = true;
+    } else {
+      throw new Error(`unexpected argument: ${arg}`);
+    }
+  }
+  return { command: "stats", statsAction, project, reasons, task, last, text, help: false };
 }

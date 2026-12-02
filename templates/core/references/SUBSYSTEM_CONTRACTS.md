@@ -149,6 +149,7 @@
    :record "whenever the critic passed code that the human operator then rejects, appends {:id :at :category :opord {:why :goal :where} :details [{:human-opinion :bad-code :acceptable-when}]} to .sdd-flow/rejections.md"
    :categorize "clusters .sdd-flow/rejections.md by :category (when any category exceeds 4 entries or on /sdd-critic categorize), proposes deterministic lint promotion where possible, and narrows each semantic category to 3-4 canonical cases — never generic text compaction"
    :log ".sdd-flow/rejections.md — owned by the project outside manifest.json; update and uninstall never touch it"
+   :stats ".sdd-flow/evals.edn — project-owned one-line telemetry updated via 'sdd-flow stats' on :audit and :record; survives update and uninstall; never read into generator or critic context"
    :never #{"feeding rejections.md or :bad code snippets into the generator"
             "editing product source files from the critic"
             "summarizing concrete code rejections into vague prose platitudes"}})
