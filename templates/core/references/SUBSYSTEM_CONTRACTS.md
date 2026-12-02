@@ -10,7 +10,7 @@
    :standalone "runs without a FLOW; then the research document is the whole deliverable"
    :artifact "Flows/<TASK>/RESEARCH_<TOPIC>.md inside a task, linked from the # Findings of its FLOW; Flows/RESEARCH_<TOPIC>.md when standalone"
    :archive "moves to Flows/Archive/ together with the FLOW that links it"
-   :map "option → forces → when it applies → known uses → evidence and what weakens it → confidence → what it buys → cost to build against cost to adopt → reversibility"
+   :map "option -> forces -> when it applies -> known uses -> evidence and what weakens it -> confidence -> what it buys -> cost to build against cost to adopt -> reversibility"
    :conditions "our own regime is written before anything is read — applicability is an axis of its own, not a shade of truth"
    :no-verdict "returning a map without a recommendation is a valid result"
    :sources-mode "(def sources-mode) — the light version, reachable as /sdd-sources"
@@ -20,7 +20,7 @@
 ```clojure
 (def sources-mode
   {:is "the light mode of sdd-deep-research: for every rule a design leans on, its primary source; for the problem itself, whether a ready solution exists"
-   :activated-by #{"the user, directly — /sdd-sources" "the cascade's extended variant, named by the owner at the start"}
+   :activated-by #{"the user, directly — /sdd-sources"}
    :rule-source "author, title and section — or the official document and its place; what it says, in one phrase; whether it applies here and under which condition — never «the common understanding of» a principle"
    :ready-solution "an engine feature, a library or a framework mechanism that already solves the problem — with its cost to adopt against the cost to build"
    :gate "the outbound gate stands (def outbound-gate); the project's own documents and tools come first (def tools-first)"
@@ -36,7 +36,7 @@
    :grounded-in "in prose, next to the number: where the belief came from — documentation, a confirmed answer, a study that measured it, a practitioner report, or the agent's own knowledge"
    :weakened-by "the named reason the evidence is thin: one source, no measurement, another context, agent inference"
    :order (-> "measured it" "ran it and reported the outcome" "asserts it" "agent knowledge")
-   :agent-knowledge :lowest-weight ;; a statistical squeeze of text is not an observation
+   :agent-knowledge :lowest-weight
    :bar "reversibility sets how much evidence an option must carry — a one-way door demands strong, a two-way door tolerates thin"
    :never "collapsing the number and its ground into one figure"})
 ```
@@ -54,7 +54,7 @@
 
 ```clojure
 (def algorithm-sketch
-  {:is "a small algorithm worked out as one Clojure document — the algorithm and its data, amended in discussion until the owner agrees; standalone, and the algorithm step of the cascade (def cascade)"
+  {:is "a small algorithm worked out as one Clojure document — the algorithm and its data, amended in discussion until the owner agrees"
    :skill "sdd-algorithm-sketch — also reachable as /sdd-sketch"
    :activated-by #{"the user, directly"
                    "the agent asking permission the moment it sees a task turn on an algorithm worth stating first"}
@@ -62,12 +62,10 @@
    :standalone "runs without a FLOW; then the algorithm document is the whole deliverable"
    :artifact "Flows/<TASK>/ALGO_<NAME>.md inside a task; Flows/ALGO_<NAME>.md when standalone — a file from its first version"
    :runs-in "the current session — no runner"
-   :ends-with "one question to the owner: keep the document, write the code, continue as a cascade, or derive another form"
-   :to-code "a task map with :path :direct and the document named in :decided, handed to this lifecycle — shown and gated like any other (def go-contract)"
-   :to-cascade "a task map with :path :cascade and the document named in :decided — the survey reads it, and the algorithm step of the cascade adopts it (def cascade)"
+   :ends-with "one question to the owner: keep the document, write the code through sdd-clojure-flow, or derive another form"
+   :to-code "a task map with the algorithm document named in :decided, handed to sdd-clojure-flow — shown and gated like any other (def go-contract)"
    :other-form "the Clojure document stays the only source; another form is a view derived from it, named by the owner in the moment"
-   :never #{"code written from the sketch skill itself"
-            "a sketch standing in for the cascade on a large refactoring or a new system"}})
+   :never #{"code written from the sketch skill itself"}})
 ```
 
 ```clojure
@@ -82,7 +80,7 @@
    :runs-in "the current session — no runner"
    :modes "bound adds a code map beside the algorithm, clean goes without it; the algorithm reads the same in both; an unnamed mode is asked of the owner"
    :priority "human perception — every value one phrase, the code's names kept out of the algorithm"
-   :result "the lifted algorithm itself — nothing follows it; by a separate invocation it may feed the cascade or the sketch"
+   :result "the lifted algorithm itself — nothing follows it; by a separate invocation it may feed sdd-algorithm-sketch or a gated FLOW"
    :is-not "a living document — it names the revision the code was read at and promises nothing after it"
    :other-form "the Clojure document stays the only source; another form is a view derived from it, named by the owner in the moment"
    :never #{"a change to the code"
@@ -99,8 +97,8 @@
    :tools "(def tools-first) — the generated tool skills first; it never writes a tool skill itself (def tool-skills)"
    :writes-adapter "one entry at a time into # Traps of .sdd-flow/project.md — only what is expensive to rediscover, each confirmed (PROJECT_ADAPTER.md (def adapter-writers))"
    :runs-in "the current session — no runner"
-   :artifact "# Findings of the active FLOW; standalone, the findings are told and saved only when the owner asks"
-   :ends-with "the findings and the questions they opened — in the cascade, the findings gate"
+   :artifact "# Findings of the active FLOW (or OPERATION.md); standalone, the findings are told and saved only when the owner asks"
+   :ends-with "the findings and the questions they opened — the findings gate"
    :never #{"reading everything for completeness" "a finding without its ground"}})
 ```
 
@@ -119,28 +117,6 @@
 ```
 
 ```clojure
-(def code-structure
-  {:is "the structure of the code an agreed algorithm becomes — inline paragraphs for short linear flows, explicit state-branch or phase tables for multi-step flows, the data with its lifetime and types — and the one document written for another agent"
-   :skill "sdd-code-structure — also reachable as /sdd-structure"
-   :reads "the agreed algorithm, the findings, the register"
-   :runs-in "the current session — no runner"
-   :artifact "Flows/<TASK>/STRUCTURE_<NAME>.md — the structure, # Build and # Traps for the translator, the decisions it must honor restated in place, optional # Parts"
-   :gate "the owner's word on the structure, then one question: how the code is written — one agent or parts in parallel, and which model"
-   :never #{"code" "a structure that restates the algorithm"}})
-```
-
-```clojure
-(def code-translation
-  {:is "the code written from the structure document alone, by a fresh agent — in another session than the discussion"
-   :skill "sdd-code-translation — also reachable as /sdd-translate"
-   :brief "a compact 5W mission brief {:who :what :when :where :why} in the launch prompt — carrying # Subject :why and wave/file boundaries, never raw session chat"
-   :reads "the structure document, the files it writes, and any positive :exemplars named by the owner (:patterns, :templates, or :live-code) — never rejections.md or negative traps"
-   :parallel "an option: several agents for parts that write disjoint files, in waves"
-   :returns "a short report — files written, the build and tests run with their readings, what the code added beyond the structure and why, what the structure lacked; never the document again"
-   :never #{"a need the code discovers left out of the report" "code outside the files the structure names without saying so"}})
-```
-
-```clojure
 (def code-critic
   {:is "an adversarial check run in a fresh subagent over the diff, the 5W OPORD, and the project's operator-rejection log — keeping negative examples out of the generator"
    :skill "sdd-code-critic — also reachable as /sdd-critic"
@@ -154,61 +130,16 @@
    :never #{"feeding rejections.md or :bad code snippets into the generator"
             "editing product source files from the critic"
             "summarizing concrete code rejections into vague prose platitudes"}})
-
 ```
 
 ```clojure
 (def code-review
   {:is "the check that the change does what the task asked — by running the project's meters and checks, not by rereading the code as a stranger"
    :skill "sdd-code-review — also reachable as /sdd-review"
-   :runs "the adapter's meters and check tools, the build and tests the structure names, sdd-code-critic (:audit in a fresh subagent before the human check, :record if the human rejects), every row of # Acceptance, the translation report's additions and gaps"
-   :verdict "behavior — met, failed or pending; a failure names its level: :survey (a false fact), :algorithm (the wrong thing computed), :structure (it cannot carry the algorithm), :code (the translation slipped); the level is amended and the chain runs again from there"
+   :runs "the adapter's meters and check tools, sdd-code-critic (:audit in a fresh subagent when eval is on, :record if the human rejects), and every row of # Acceptance"
+   :verdict "behavior — met, failed or pending; a failure names its level (:survey, :algorithm, or :code) so the root cause is fixed rather than patched"
    :runs-in "the current session"
    :never #{"a green that rests on a deferral" "a failure without a level"}})
-```
-
-# Cascade
-
-```clojure
-(def cascade
-  {:skill "sdd-cascade — the composer; also reachable as /sdd-cascade"
-   :is "a sequence of standalone skills for a large refactoring or a new system whose algorithm must be invented (def path)"
-   :chain (-> "sdd-code-survey" "sdd-deep-research in sources mode — the extended variant" "sdd-algorithm-sketch" "sdd-code-structure" "sdd-code-translation" "sdd-code-review")
-   :where "every step in the owner's session except the translation and the code critic, which run in fresh agents — parallel agents for disjoint parts as an option; the owner may name another shape for a run"
-   :gates "three, each the owner's word: after the survey (the findings and their questions), after the algorithm (agreed), after the structure (the structure, and how the code is written); the review ends with the behavior verdict"
-   :folder "Flows/<TASK>/ — FLOW.md, ALGO_<NAME>.md, STRUCTURE_<NAME>.md, and SOURCES_ or RESEARCH_ documents when they were run"
-   :handoff "the structure document is the only document written for another agent; everything before it lives in the session, the FLOW and the algorithm document"
-   :register "(def decision-register) — every step reads it before it asks"
-   :mode "(def cascade-mode)"
-   :opened-by "the implementation go on a map carrying :path :cascade — it names the variant and the mode and starts the survey, never the code"
-   :legacy "a folder from the staged cascade (CONTEXT.md, S1.md, S2.md, CASCADE.md) is read as history; an unfinished one is not resumed — the owner restarts it from the survey"
-   :never #{"code before the structure is agreed"
-            "a document written for the owner in place of telling the owner"
-            "a step run in a fresh agent other than the translation, unless the owner named it for this run"}})
-```
-
-```clojure
-(def cascade-mode
-  {:axis [:step :auto]
-   :named-at "the implementation go on a :path :cascade map; unnamed = :step"
-   :step "the owner's word at every gate"
-   :auto "the survey, the algorithm and the structure run on without stopping; a place that would have asked the owner is closed by an :auto-decided entry (def auto-decided); the run stops at the structure gate, where the owner reads what was decided"
-   :escalate "an :auto-decided whose top rating is below 60, or whose top two ratings lie within 10 of each other, does not decide: the run stops and asks; the owner may name other numbers when naming the mode"
-   :never "auto mode chosen by the agent"})
-```
-
-```clojure
-(def auto-decided
-  {:is "a decision a step makes in auto mode where step mode would have asked the owner"
-   :entry {:id 7 :auto-decided true :status :auto :confidence 70
-           :chosen :a
-           :options [{:id :a :option "the option taken" :confidence 70} {:id :b :option "the other" :confidence 30}]
-           :because "why the rating"}
-   :id "the register's next number, like any other entry"
-   :rule "the highest-rated option wins — :chosen names its letter"
-   :collected "every entry into # Decisions of FLOW.md with :status :auto"
-   :owner "may veto any entry at the structure gate by its number — «veto 7»; the veto is a revisit (def decision-revisit)"
-   :never "a decision taken silently, without an entry"})
 ```
 
 # Promote

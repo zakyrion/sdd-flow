@@ -34,7 +34,7 @@ description: Audit written code in a fresh subagent against the 5W OPORD and neg
 ```clojure
 (def audit  ;; fresh-agent adversarial gate before the human operator
   {:where "a fresh subagent — never the session that wrote or planned the code"
-   :prompt {:opord "the task's 5W OPORD — :why, :goal, :when, :where, :off-limits (plus STRUCTURE_<NAME>.md # Subject and # Decisions when cascaded)"
+   :prompt {:opord "the task's 5W OPORD — :why, :goal, :when, :where, :off-limits"
             :diff "git diff or the exact touched files"
             :criteria "this skill's examples.md and .sdd-flow/rejections.md when present"}
    :checks #{"whether the code defeats :why with a local shortcut or touches :off-limits"
@@ -50,7 +50,7 @@ description: Audit written code in a fresh subagent against the 5W OPORD and neg
 ```clojure
 {:first-token "#{:pass :reject} — ALWAYS the very first token of the critic's response"
  :on-pass "reply with the bare token :pass alone — zero findings, zero commentary, zero non-blocking nits; sdd-code-review proceeds to the human operator check"
- :on-reject "start with the token :reject followed immediately by [{:file \"path\" :matched :r-1 :why-bad \"one sentence: how it violates OPORD or the rejection criterion\" :level #{:code :structure :algorithm}}] with no prose preamble; sdd-code-review marks a failure at :level and returns the task for fixing before troubling the human operator"}
+ :on-reject "start with the token :reject followed immediately by [{:file \"path\" :matched :r-1 :why-bad \"one sentence: how it violates OPORD or the rejection criterion\" :level #{:code :algorithm}}] with no prose preamble; sdd-code-review marks a failure at :level and returns the task for fixing before troubling the human operator"}
 ```
 
 # Record

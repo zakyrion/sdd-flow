@@ -85,19 +85,6 @@ test("eval grader S4 and S5 pass sketch examples.md and catch orphan data or lab
   assert.ok(leaky.failures.some((m) => m.includes("bare decision/contra id")));
 });
 
-test("eval grader S6 passes code-structure examples.md and catches missing # Subject :why or :lives", async () => {
-  const structEx = path.join(ROOT, "templates/skills/sdd-code-structure/examples.md");
-  const s6 = await gradeScenario("S6", structEx, { requiredDataKeys: [":rings", ":store", ":slot"] });
-  assert.equal(s6.ok, true, s6.failures.join("; "));
-
-  const noSubjectWhy = await withTempDoc(
-    '# Subject\n\n```clojure\n{:structure "Mod" :from "ALGO.md" :touches #{"a.ts"}}\n```\n# Structure\n\n```clojure\n{:Mod/entry {:does "d" :in #{:x} :out :x :flow (-> (:step-1 {:calls M :out :x}))} :Mod/methods {M {:does "d" :in #{:x} :out :x :writes #{}}} :Mod/data {:x {:type T :as x :lives :external :holds "h"}}}\n```\n',
-    (f) => gradeScenario("S6", f),
-  );
-  assert.equal(noSubjectWhy.ok, false);
-  assert.ok(noSubjectWhy.failures.some((m) => m.includes(":why")));
-});
-
 test("eval grader S7 passes sdd-code-critic examples.md and enforces 4-case category cap", async () => {
   const criticEx = path.join(ROOT, "templates/skills/sdd-code-critic/examples.md");
   const s7 = await gradeScenario("S7", criticEx, { categorized: true });

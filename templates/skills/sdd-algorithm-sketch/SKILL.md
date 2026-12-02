@@ -1,6 +1,6 @@
 ---
 name: sdd-algorithm-sketch
-description: Work out an algorithm in Clojure instruction notation — a spine of one-phrase steps and its data as one document, amended in discussion until the owner agrees, then one question about what happens next — keep it, write the code, continue as a cascade, or derive another form. Standalone, and the cascade's algorithm step. Use when the user invokes sdd-algorithm-sketch or /sdd-sketch, when the cascade reaches its algorithm step, or when the user asks outright to sketch, draft or think through an algorithm before any code exists.
+description: Work out an algorithm in Clojure instruction notation — a spine of one-phrase steps and its data as one document, amended in discussion until the owner agrees, then one question about what happens next — keep it, write the code, or derive another form. Use when the user invokes sdd-algorithm-sketch or /sdd-sketch, or asks outright to sketch, draft or think through an algorithm before any code exists.
 ---
 
 # Load
@@ -20,15 +20,15 @@ description: Work out an algorithm in Clojure instruction notation — a spine o
 # Activate
 
 ```clojure
-{:fits "a small algorithm the owner wants to think through in Clojure form before any code — smaller than a cascade, larger than a sentence"
+{:fits "a small algorithm the owner wants to think through in Clojure form before any code — worth stating cleanly before writing code"
  :by #{"the user invokes the skill or the command directly"
        "the agent asks permission the moment it sees a task turn on an algorithm worth stating first"
-       "the cascade, as its algorithm step — after the survey's findings gate"}
+}
  :switch "the user switches it on; the agent asks"
  :standalone "no FLOW required; the algorithm document is then the whole deliverable"
  :inside-a-flow "the document lives in the task folder and archives with it"
  :runs-in "this session — no runner, no fresh agent"
- :scope "the algorithm alone; survey, structure and code belong to the cascade, which runs this skill as one of its steps"}
+ :scope "the algorithm alone — no code is written from this skill"}
 ```
 
 # Draft
@@ -45,7 +45,7 @@ description: Work out an algorithm in Clojure instruction notation — a spine o
 
 ```clojure
 ;; every example below names the principles it carries or breaks by these words
-{"structures of the task" "the data holds what the task talks about, each with the real type the code will have; how the code lays a structure out is the structure document's business"
+{"structures of the task" "the data holds what the task talks about, each with the real type the code will have; how the code lays a structure out is implementation detail"
  "say it in place" "every string carries its own content; nothing sends the reader to look up a decision id, a contra id or another section"
  "one phrase, one completed action" "a step is an action after which the data is in a state that has a name; a step, :makes, :holds and an exit are one phrase each"
  "a branch is a cond" "where the algorithm really branches, the spine shows a cond; a branch written inside a phrase cannot be read as one"
@@ -138,9 +138,7 @@ description: Work out an algorithm in Clojure instruction notation — a spine o
 {:when "the owner has said the algorithm is agreed"
  :ask "one question — what happens next — offering these equal choices; the owner may name another, and the owner chooses"
  :keep "the document stays where it is as the s1 artifact of this algorithm"
- :write-the-code "hand sdd-clojure-flow a task map with :path :direct and the document named in :decided — the lifecycle shows it and waits for its go"
- :continue-as-a-cascade "hand sdd-clojure-flow a task map with :path :cascade and the document named in :decided — the cascade's algorithm step adopts it"
- :inside-the-cascade "the owner's agreement is the algorithm gate — this question is not asked, and the cascade goes on to the structure"
+ :write-the-code "hand sdd-clojure-flow a task map with the algorithm document named in :decided — the lifecycle shows it and waits for its go"
  :another-form "derive the form the owner names, by # Other form"
  :code "comes only through the lifecycle's go — no code is written from this skill"}
 ```

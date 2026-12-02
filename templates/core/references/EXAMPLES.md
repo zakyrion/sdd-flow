@@ -4,7 +4,6 @@
 {:input "Add a retry-exhausted notification to Jobs.RetryQueue when all attempts fail"
  :normalized {:task :add-retry-exhausted-notice
               :kind :mutation
-              :path {:proposed :direct :confidence 80}
               :why ?
               :goal "emit a notification once a queued job exhausts its retry budget"
               :when "when AttemptsLeft reaches 0"
@@ -41,7 +40,6 @@
  :tasks
  [{:task :emit-exhausted-notice
    :kind :mutation
-   :path :direct
    :goal "publish a bounded log record when a job exhausts retries"
    :when "on final failed attempt in Jobs.RetryQueue"
    :where Jobs.RetryQueue
@@ -52,7 +50,6 @@
 
   {:task :notify-alert-channel
    :kind :mutation
-   :path :direct
    :listen :emit-exhausted-notice
    :goal "forward exhausted-job records to the alert sink"
    :where Alerts.Dispatcher
@@ -111,7 +108,7 @@
  :rule "the rating judges the option as a decision — never fact certainty; every set includes the simplest option that works; the owner answers «3A» or via ask_question / AskUserQuestion"}
 ```
 
-# Decision revisit and auto-decided
+# Decision revisit
 
 ```clojure
 [{:id 3
@@ -133,15 +130,7 @@
             {:id :b :option "queue raw payloads in a side table" :confidence 15}]
   :chosen :a
   :value "keep dedicated subscriber"
-  :verified-by "«3 — as you propose»"}
- {:id 4
-  :auto-decided true
-  :status :auto
-  :confidence 75
-  :chosen :a
-  :options [{:id :a :option "cap the retry-notice ring at 128 entries" :confidence 75}
-            {:id :b :option "make ring capacity configurable per queue" :confidence 25}]
-  :because "only one queue exists today; extra indirection has no second consumer"}]
+  :verified-by "«3 — as you propose»"}]
 ```
 
 # Recorded with provenance
@@ -191,16 +180,14 @@
 
 ```clojure
 (-> (:request "raw user input")
-    (:normalize "Clojure IR with :kind and proposed :path")
+    (:normalize "Clojure IR with :kind, :why, and single :goal")
     (:confirm "fresh research go")
     (:research-1 "tools-first survey -> findings")
     (:confirm "findings gate — owner answers before any plan")
     (:research-2 "follow-up pass when answers open new questions")
     (:plan "implementation task map")
     (:confirm "fresh implementation go")
-    (cond
-      (= :cascade path) "survey -> optional sources -> algorithm -> structure -> fresh-agent translation -> review"
-      :else "execute confirmed direct scope")
+    (:execute "execute confirmed scope under (def code-writing) + critic when eval is on")
     (:accept "all meters at target")
     (:archive "completed FLOW moved to Flows/Archive/"))
 ```

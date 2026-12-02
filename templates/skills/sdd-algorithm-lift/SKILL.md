@@ -214,7 +214,7 @@ description: Lift the algorithm out of existing code that does not read — mach
          :never "a file, a keyword or an entry id the owner has not seen"}
  :amend "the owner's questions and corrections amend the file; a correction that contradicts the code is checked against the code first"
  :result "the algorithm is the result — nothing is asked about what happens next"
- :feeds "by a separate invocation: the cascade's survey reads it and its algorithm step takes it as a first version, as sdd-algorithm-sketch does"
+ :feeds "by a separate invocation: sdd-algorithm-sketch or a gated FLOW may take it as input"
  :check "sdd-flow lint <file> reads syntax and form — a parse error, a duplicate key, a malformed cond"}
 ```
 

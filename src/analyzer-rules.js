@@ -1,8 +1,7 @@
 // The rule catalogue every diagnostic is looked up from. Since 0.5.0 lint
 // holds only the checks that need nothing but the form — the reader, the
 // shapes of the conditional forms, duplicate keys and ids, placeholders and
-// open values, the two checks an :auto-decided entry carries by itself, and
-// the shape of a register entry — the number, the lettered options, the
+// open values, and the shape of a register entry — the number, the lettered options, the
 // owner's quote and a revisit's new fact.
 // The schemas of the staged cascade's documents were retired with it: their
 // output was mostly distance from a template, not a fault.
@@ -23,14 +22,12 @@ export const RULES = [
   { rule: ":form/open-value", on: "any", severity: ":warning", tally: "outside template mode: the symbol ? standing as a value", from: "the goal's unresolved ? left at a gate; :warning because a gate not yet passed is a legitimate open place (# Gate :ad-severities)", computed: true },
   { rule: ":form/progress-shape", on: "any", severity: ":error", tally: "a # Progress state map carries a key outside the closed progress schema", from: "FLOW_CONTRACT.md (def flow-document) # Progress", computed: true },
   { rule: ":form/missions-shape", on: "any", severity: ":error", tally: "in a # Missions vector — a vector of maps carrying :mission — an entry lacks a keyword :mission, a non-empty string :goal, or a valid :status (:pending, :active, :done, :dropped), repeats a :mission id, or more than one entry carries :status :active", from: "FLOW_CONTRACT.md (def operation) # Missions", computed: true },
-  { rule: ":gate/chosen-not-top", on: "any", severity: ":error", tally: "an auto-decided entry whose :chosen names an option that is not its highest-rated one — by the option's letter, or in an older entry by repeating its text; a :chosen that names no option reports nothing here", from: "auto-decided :rule", computed: true },
   { rule: ":register/option-shape", on: "any", severity: ":error", tally: "in a register entry — a map with an integer :id beside :status — an option that is not a map carrying a keyword :id and a :confidence", from: "option-confidence :handle", computed: true },
   { rule: ":register/chosen-unknown", on: "any", severity: ":error", tally: "a register entry's :chosen is a keyword that no option of the entry carries under :id", from: "decision-register :answered", computed: true },
   { rule: ":register/confirmed-unquoted", on: "any", severity: ":error", tally: "a register entry with :status :confirmed carries no non-empty string under :verified-by", from: "decision-register :answered", computed: true },
   { rule: ":register/chosen-open", on: "any", severity: ":error", tally: "a register entry with :status :open already carries :chosen", from: "decision-register :answered", computed: true },
   { rule: ":register/revisit-shape", on: "any", severity: ":error", tally: "a map with an integer :id carries :round but no non-empty string under :new-fact, or no map in the same vector carries its :id at a lower round (no :round is round 1)", from: "decision-revisit :form", computed: true },
-  { rule: ":gate/under-bar", on: "any", severity: ":warning", tally: "an auto-decided entry matching :escalate-top or :escalate-gap", from: "cascade-mode :escalate", computed: true },
-  { rule: ":tally/undeclared-data", on: "any", severity: ":error", tally: "an algorithm or structure references a data key in :reads, :writes, :in, :out or :fields that has no entry in its :data map", from: "sdd-algorithm-sketch / sdd-code-structure # Tally :undeclared", computed: true },
-  { rule: ":tally/orphan-data", on: "any", severity: ":error", tally: "an algorithm or structure declares a key in :data that no step or method touches", from: "sdd-algorithm-sketch / sdd-code-structure # Tally :orphan", computed: true },
+  { rule: ":tally/undeclared-data", on: "any", severity: ":error", tally: "an algorithm or structure references a data key in :reads, :writes, :in, :out or :fields that has no entry in its :data map", from: "sdd-algorithm-sketch # Tally :undeclared", computed: true },
+  { rule: ":tally/orphan-data", on: "any", severity: ":error", tally: "an algorithm or structure declares a key in :data that no step or method touches", from: "sdd-algorithm-sketch # Tally :orphan", computed: true },
   { rule: ":provenance/missing-ground", on: "any", severity: ":error", tally: "a finding or an attempted-and-dropped approach carries no non-empty :verified-by or :source string", from: "FLOW_CONTRACT.md (def provenance)", computed: true },
 ];

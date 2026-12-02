@@ -13,7 +13,6 @@
  :operation ^:optional ?
  :why "broader intent this local task serves"
  :goal "single local capability"
- :path #{:direct :cascade}
  :when ^:optional ?
  :where ?
  :off-limits ?
@@ -121,7 +120,7 @@
   :target "required reading"
   :actual ?
   :status :pending
-  :level ^:optional #{:survey :algorithm :structure :code}}]   ;; when :status is :failed on a cascaded task — the level to revisit
+  :level ^:optional #{:survey :algorithm :code}}]
 ```
 
 # Amendments
@@ -132,5 +131,5 @@
   :raw-request "verbatim amendment"
   :normalized ?
   :confirmed false
-  :defers ^:optional #{}}]   ;; the structure entries this amendment leaves out of the task's code
+}]
 ```

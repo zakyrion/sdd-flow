@@ -16,7 +16,7 @@ description: Normalize prose or Clojure engineering requests into canonical Cloj
  :lazy {:gated-or-active-flow "before confirming a :plan or :mutation, resuming, or closing — read .sdd-flow/FLOW_CONTRACT.md"
         :first-flow-write "before creating Flows/<TASK>/FLOW.md or Flows/<OP>/OPERATION.md — read .sdd-flow/templates/FLOW.md (and .sdd-flow/templates/OPERATION.md when splitting into sub-missions)"
         :normalization-examples "when prose normalization or conditional forms are non-obvious — read .sdd-flow/references/EXAMPLES.md"
-        :subsystems "when switching on deep-research, cascade, sketch, lift or promote — read the target skill (and .sdd-flow/references/SUBSYSTEM_CONTRACTS.md where its # Load asks)"
+        :subsystems "when switching on deep-research, sketch, lift or promote — read the target skill (and .sdd-flow/references/SUBSYSTEM_CONTRACTS.md where its # Load asks)"
         :adapter-authoring "only in sdd-project-init, sdd-tool-skills or adapter maintenance — read .sdd-flow/references/PROJECT_ADAPTER.md and .sdd-flow/references/ADAPTERS.md"}}
 ```
 
@@ -30,7 +30,6 @@ description: Normalize prose or Clojure engineering requests into canonical Cloj
  :five-w "check completeness before gating — What (:do / :result / :skip), Where (:where / :off-limits), Why (:why beside one :goal), and optional runtime When (:when -> ? when product trigger or phase matters and is unstated)"
  :exemplars "on tasks creating or changing code, ask or propose positive exemplar source — :patterns (recipes), :templates (skill positive examples), {:live-code [\"owner-named files\"]} (during migrations when recipes lag), or :none"
  :missions "when achieving :why requires heterogeneous sub-missions (spotted here or at the # Findings gate after survey), propose an Operation (Flows/<OP>/OPERATION.md) with sequential single-:goal sub-missions, at most one :active at a time; a uniform task stays one FLOW.md"
- :path "for a :mutation, rate the size of the change and propose :path #{:direct :cascade} with its confidence (def path); the owner confirms it at the gate"
  :unknown ?
  :never #{"evaluate forms" "invent missing decisions" "discard user wording" "escalate the deliverable kind" "put two :goal values in one task"}}
 ```
@@ -114,23 +113,13 @@ description: Normalize prose or Clojure engineering requests into canonical Cloj
 ```
 
 ```clojure
-{:when (= :cascade path)
- :skill "sdd-cascade — survey, sources in the extended variant, algorithm, structure, translation, review; also reachable as /sdd-cascade"
- :opens "the implementation go names the variant and the mode and starts the survey — never the code (def cascade)"
- :handoff "write the variant and the mode into # Progress of FLOW.md and run the chain in this session; only the translation goes to a fresh agent"
- :never "code before the structure is agreed"}
-```
-
-```clojure
 {:research-first-leg "the survey — sdd-code-survey, /sdd-survey — is the first leg of every research pass: the project's tool skills and registered tools first (def tools-first); it runs inside the research go already given"
  :alone {"/sdd-survey" "survey the code, the project's tool skills first"
          "/sdd-tools" "turn the project's search tools into generated skills, one per kind of question, with their registry"
          "/sdd-sources" "the primary source of every rule a design leans on, and whether a ready solution exists"
-         "/sdd-structure" "the structure of the code for an agreed algorithm"
-         "/sdd-translate" "the code from a structure document, in a fresh agent"
          "/sdd-critic" "audit code in a fresh subagent against OPORD and .sdd-flow/rejections.md, record human rejections, or categorize error classes"
          "/sdd-review" "a change checked by the project's meters and checks"}
- :rule "each is reachable from a direct task too; the agent may propose one with a rating, the owner switches it on"}
+ :rule "each may be proposed with a rating when it fits; the owner switches it on"}
 ```
 
 ```clojure
@@ -140,7 +129,7 @@ description: Normalize prose or Clojure engineering requests into canonical Cloj
             (wait-for-go!))
  :skill "sdd-algorithm-sketch — a small algorithm as one Clojure document, worked out in this session; also reachable as /sdd-sketch"
  :rule "only the user switches it on"
- :returns "Flows/<TASK>/ALGO_<NAME>.md; its closing question may hand a :direct or a :cascade task map back to this lifecycle — shown and gated like any other"
+ :returns "Flows/<TASK>/ALGO_<NAME>.md; its closing question may hand a task map back to this lifecycle — shown and gated like any other"
  :standalone "a bare sketch request needs no FLOW — the document is the whole deliverable"}
 ```
 
@@ -168,14 +157,11 @@ description: Normalize prose or Clojure engineering requests into canonical Cloj
                :record "research findings and the plan live in the active FLOW (or OPERATION.md), each finding carrying :verified-by and :at"
                :never "implementation"}
  :implementation-go {:requires #{:new-implementation-map :fresh-go :active-flow}
-                     :then (cond
-                             (= :cascade path) (hand-over-to-sdd-cascade!)
-                             :else (execute-confirmed-scope!))}
+                     :then (execute-confirmed-scope!)}
  :scope-change (:then (record-amendment!)
                       (stop!)
                       (request-fresh-go!))
  :done {:requires #{:result :acceptance :diagnostic}
-        :review :when-cascaded
         :then (cond
                 (sub-mission-of-operation?) (:then (promote-standing-decisions!)
                                                    (move-flow! "Flows/Archive/<OP>/<MISSION>/")

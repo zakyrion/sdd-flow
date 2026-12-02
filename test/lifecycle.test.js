@@ -459,47 +459,7 @@ test("uninstall leaves no deep research directories behind", async () => {
 });
 
 
-test("installed cascade skill is a short composer of standalone skills", async () => {
-  await withFixture(async (root) => {
-    await initProject(root, ["claude"]);
-    const skill = await fs.readFile(
-      path.join(root, ".claude/skills/sdd-cascade/SKILL.md"),
-      "utf8",
-    );
-    for (const marker of [
-      "name: sdd-cascade",
-      "# Nature",
-      "# Start",
-      "# Chain",
-      "# Register",
-      "# Progress",
-      "# Return",
-      "# Invoke",
-      "sdd-code-survey",
-      "sources mode",
-      "sdd-algorithm-sketch",
-      "sdd-code-structure",
-      "sdd-code-translation",
-      "sdd-code-review",
-      "(def decision-register)",
-      ":legacy",
-    ]) {
-      assert.ok(skill.includes(marker), `cascade SKILL.md missing ${marker}`);
-    }
-    for (const retired of ["(def stage-runner", "(def cards", "(def converge", "(def merge", "(def living-s2", "(def curator", "# Read-back"]) {
-      assert.ok(!skill.includes(retired), `cascade SKILL.md still carries ${retired}`);
-    }
-    assert.ok(skill.length <= 10 * 1024, `the composer must stay under 10 KB, it is ${skill.length} bytes`);
-    const command = await fs.readFile(
-      path.join(root, ".claude/commands/sdd-cascade.md"),
-      "utf8",
-    );
-    assert.ok(command.includes(":command :sdd-cascade"));
-    assert.ok(command.includes(".claude/skills/sdd-cascade/SKILL.md"));
-  });
-});
-
-test("the staged cascade's templates and cards are no longer installed", async () => {
+test("retired cascade, structure, and translation skills and commands are not installed and update cleans them up", async () => {
   await withFixture(async (root) => {
     await initProject(root, ["antigravity", "claude"]);
     for (const retired of [
@@ -508,83 +468,29 @@ test("the staged cascade's templates and cards are no longer installed", async (
       ".sdd-flow/templates/S2.md",
       ".sdd-flow/templates/CALIBRATION.md",
       ".sdd-flow/cards",
+      ".claude/skills/sdd-cascade",
+      ".claude/skills/sdd-code-structure",
+      ".claude/skills/sdd-code-translation",
+      ".claude/commands/sdd-cascade.md",
+      ".claude/commands/sdd-structure.md",
+      ".claude/commands/sdd-translate.md",
     ]) {
       await assertMissing(path.join(root, retired));
     }
-  });
-});
 
-test("installed contract carries the cascade path", async () => {
-  await withFixture(async (root) => {
-    await initProject(root, ["claude"]);
-    const contract =
-      (await fs.readFile(path.join(root, ".sdd-flow/FLOW_CONTRACT.md"), "utf8")) +
-      "\n" +
-      (await fs.readFile(path.join(root, ".sdd-flow/references/SUBSYSTEM_CONTRACTS.md"), "utf8"));
-    for (const marker of [
-      "(def path",
-      ":not-cascade",
-      "(def cascade",
-      "(def cascade-mode",
-      "(def auto-decided",
-      "(def decision-register",
-      "(def tools-first",
-      "(def sources-mode",
-      "(def code-survey",
-      "(def code-structure",
-      "(def code-translation",
-      "(def code-review",
-      "(def tool-skills",
-      "(def owner-brief",
-      "«1A, 2B, 3 — as you propose»",
-      "sdd-flow lint runs on the FLOW",
-      ":new-fact",
-      ":review :when-cascaded",
-      ":handle",
-      ":simplest",
-      "Flows/<TASK>/FLOW.md",
-      ":legacy",
-    ]) {
-      assert.ok(contract.includes(marker), `FLOW_CONTRACT.md missing ${marker}`);
-    }
-    for (const retired of ["(def stage-isolation", "(def stage-runner", "(def living-s2", "(def calibration-ledger", "(def verdict", "(def deferral", "(def auto-narrative"]) {
-      assert.ok(!contract.includes(retired), `FLOW_CONTRACT.md still carries ${retired}`);
-    }
-    const flowTemplate = await fs.readFile(
-      path.join(root, ".sdd-flow/templates/FLOW.md"),
-      "utf8",
-    );
-    assert.ok(flowTemplate.includes(":path #{:direct :cascade}"));
-    for (const field of [":amendment :a-1", ":defers", ":level", ":survey :algorithm :structure :code", ":asked", ":chosen :a", ":round 2", ":new-fact"]) {
-      assert.ok(flowTemplate.includes(field), `FLOW.md template missing ${field}`);
-    }
-    const notation =
-      (await fs.readFile(path.join(root, ".sdd-flow/references/CLOJURE_NOTATION.md"), "utf8")) +
-      "\n" +
-      (await fs.readFile(path.join(root, ".sdd-flow/references/ARTIFACT_FIELDS.md"), "utf8"));
-    assert.ok(notation.includes("(def cascade-fields"), "glossary missing the cascade fields");
-    for (const reading of [":auto-decided", ":part", ":type \"the real type", ":trap", ":after", ":amendment", ":build", ":lives", ":translation-report", ":review-failure", ":branch", ":step-detail"]) {
-      assert.ok(notation.includes(reading), `glossary missing the ${reading} reading`);
-    }
-    assert.ok(notation.includes(":name :data-reference"), "glossary missing the data-reference reading");
-    const lifecycle = await fs.readFile(
-      path.join(root, ".claude/skills/sdd-clojure-flow/SKILL.md"),
-      "utf8",
-    );
-    assert.ok(lifecycle.includes("(hand-over-to-sdd-cascade!)"), "lifecycle skill must hand over to the cascade");
-    assert.ok(lifecycle.includes(":review :when-cascaded"), "lifecycle skill must mirror the review in done");
-    assert.ok(lifecycle.includes(":tools-first"), "lifecycle research must put the registered tools first");
-  });
-});
-
-test("update removes what the staged cascade installed", async () => {
-  await withFixture(async (root) => {
-    await initProject(root, ["claude"]);
+    // Simulate upgrading a 0.8.0 install that still held sdd-cascade, sdd-code-structure, and sdd-code-translation
     const manifestPath = path.join(root, ".sdd-flow/manifest.json");
     const manifest = JSON.parse(await fs.readFile(manifestPath, "utf8"));
-    const retired = [".sdd-flow/templates/S1.md", ".sdd-flow/cards/s1.md"];
-    for (const file of retired) {
-      const content = "# s1\n\n```clojure\n{:stage :s1}\n```\n";
+    const legacyFiles = [
+      ".claude/skills/sdd-cascade/SKILL.md",
+      ".claude/skills/sdd-code-structure/SKILL.md",
+      ".claude/skills/sdd-code-translation/SKILL.md",
+      ".claude/commands/sdd-cascade.md",
+      ".claude/commands/sdd-structure.md",
+      ".claude/commands/sdd-translate.md",
+    ];
+    for (const file of legacyFiles) {
+      const content = "# legacy\n\n```clojure\n{:legacy true}\n```\n";
       await fs.mkdir(path.dirname(path.join(root, file)), { recursive: true });
       await fs.writeFile(path.join(root, file), content);
       manifest.managedFiles[file] = createHash("sha256").update(content).digest("hex");
@@ -592,35 +498,70 @@ test("update removes what the staged cascade installed", async () => {
     await fs.writeFile(manifestPath, `${JSON.stringify(manifest, null, 2)}\n`);
 
     const report = await updateProject(root);
-
-    for (const file of retired) {
-      assert.ok(report.removed.includes(file), `update must report ${file}`);
+    for (const file of legacyFiles) {
+      assert.ok(report.removed.includes(file), `update must remove ${file}`);
       await assertMissing(path.join(root, file));
     }
-    await assertMissing(path.join(root, ".sdd-flow/cards"));
-    const refreshed = JSON.parse(await fs.readFile(manifestPath, "utf8"));
-    for (const file of retired) {
-      assert.ok(!(file in refreshed.managedFiles));
+    for (const emptyDir of [
+      ".claude/skills/sdd-cascade",
+      ".claude/skills/sdd-code-structure",
+      ".claude/skills/sdd-code-translation",
+    ]) {
+      await assertMissing(path.join(root, emptyDir));
     }
     const health = await doctorProject(root);
     assert.deepEqual(health.issues, []);
   });
 });
 
-test("uninstall leaves no cascade directories behind", async () => {
+test("installed contract carries Operation -> Sub-missions, code-writing laws, and standalone skills without cascade", async () => {
   await withFixture(async (root) => {
-    await initProject(root, ["antigravity"]);
-    await fs.access(path.join(root, ".agents/skills/sdd-cascade/SKILL.md"));
-
-    await uninstallProject(root);
-
-    for (const stray of [
-      ".agents/skills/sdd-cascade",
-      ".agents/skills",
-      ".agents",
+    await initProject(root, ["claude"]);
+    const contract =
+      (await fs.readFile(path.join(root, ".sdd-flow/FLOW_CONTRACT.md"), "utf8")) +
+      "\n" +
+      (await fs.readFile(path.join(root, ".sdd-flow/references/SUBSYSTEM_CONTRACTS.md"), "utf8"));
+    for (const marker of [
+      "(def operation",
+      "(def code-writing",
+      ":inline-threshold",
+      ":state-machine",
+      ":state-lifetime",
+      ":summaries",
+      ":delegation",
+      "(def decision-register",
+      "(def tools-first",
+      "(def sources-mode",
+      "(def code-survey",
+      "(def code-critic",
+      "(def code-review",
+      "(def tool-skills",
+      "(def owner-brief",
+      "«1A, 2B, 3 — as you propose»",
+      "sdd-flow lint runs on the FLOW",
+      ":new-fact",
+      ":handle",
+      ":simplest",
+      "Flows/<TASK>/FLOW.md",
+      ":legacy",
     ]) {
-      await assertMissing(path.join(root, stray));
+      assert.ok(contract.includes(marker), `contract missing ${marker}`);
     }
+    for (const retired of [
+      "(def path",
+      "(def cascade",
+      "(def cascade-mode",
+      "(def auto-decided",
+      "(def code-structure",
+      "(def code-translation",
+      "(def stage-isolation",
+      "(def stage-runner",
+    ]) {
+      assert.ok(!contract.includes(retired), `contract still carries ${retired}`);
+    }
+    const flowTemplate = await fs.readFile(path.join(root, ".sdd-flow/templates/FLOW.md"), "utf8");
+    assert.ok(!flowTemplate.includes(":path #{:direct :cascade}"));
+    await fs.access(path.join(root, ".sdd-flow/templates/OPERATION.md"));
   });
 });
 
@@ -640,7 +581,6 @@ const ALGORITHM_SKILLS = [
       "# Other form",
       "examples.md",
       "(def <Name>",
-      ":continue-as-a-cascade",
       "no code is written from this skill",
     ],
     companionExamples: [
@@ -686,18 +626,6 @@ const ALGORITHM_SKILLS = [
     markers: ["name: sdd-tool-skills", "# Scan", "# Questions", "# Generate", "# Registry", "# Report", ".sdd-flow/tool-skills.md", ":user-invocable", "never one per tool", ":stale"],
   },
   {
-    skill: "sdd-code-structure",
-    command: "sdd-structure",
-    markers: ["name: sdd-code-structure", "# Document", "# Structure", "# Parts", "# Contra", "# Tally", "# Gate", "examples.md", "(def laws", ":lives"],
-    companionExamples: ["# Example: a multi-file module", "# Traps"],
-  },
-  {
-    skill: "sdd-code-translation",
-    command: "sdd-translate",
-    markers: ["name: sdd-code-translation", "# Launch", "# Agent", "# Translation", "examples.md", "(def launch", "(def agent", ":single-writer", ":status :hypothesis", ":why-fresh"],
-    companionExamples: ["# Example: a fresh-agent translation report", "# Example: a clean table-of-contents entry point"],
-  },
-  {
     skill: "sdd-code-critic",
     command: "sdd-critic",
     markers: ["name: sdd-code-critic", "# Audit", "# Verdict", "# Record", "# Categorize", "examples.md", "(def audit", "(def record-rejection", "(def categorize", ".sdd-flow/rejections.md"],
@@ -716,13 +644,12 @@ test("every skill that stops for the owner tells it as the owner's brief", async
   await withFixture(async (root) => {
     await initProject(root, ["claude"]);
     const read = (skill) => fs.readFile(path.join(root, `.claude/skills/${skill}/SKILL.md`), "utf8");
-    for (const skill of ["sdd-code-survey", "sdd-algorithm-sketch", "sdd-algorithm-lift", "sdd-code-structure", "sdd-code-critic", "sdd-tool-skills", "sdd-deep-research"]) {
+    for (const skill of ["sdd-code-survey", "sdd-algorithm-sketch", "sdd-algorithm-lift", "sdd-code-critic", "sdd-tool-skills", "sdd-deep-research"]) {
       const text = await read(skill);
       assert.ok(text.includes(":owner {:brief"), `${skill} carries no copy of the owner's brief`);
       assert.ok(text.includes("«1A, 2B, 3 — as you propose»"), `${skill} does not state the answer form`);
     }
     assert.ok((await read("sdd-clojure-flow")).includes("(def owner-brief)"));
-    assert.ok((await read("sdd-cascade")).includes("(def owner-brief)"));
   });
 });
 
@@ -1086,8 +1013,6 @@ test("every canonical example document lints with zero errors and leaks no Fanta
       ".sdd-flow/references/EXAMPLES.md",
       ".claude/skills/sdd-algorithm-sketch/examples.md",
       ".claude/skills/sdd-algorithm-lift/examples.md",
-      ".claude/skills/sdd-code-structure/examples.md",
-      ".claude/skills/sdd-code-translation/examples.md",
       ".claude/skills/sdd-code-critic/examples.md",
     ];
     for (const rel of exampleTargets) {
@@ -1129,7 +1054,7 @@ test("installed contract, templates and skills carry the OPORD 5W hybrid (:why, 
     assert.ok(notation.includes(':when "optional runtime trigger'), "CLOJURE_NOTATION.md missing :when task field");
 
     const fields = await read(".sdd-flow/references/ARTIFACT_FIELDS.md");
-    assert.ok(fields.includes(':why "the broader intent from FLOW.md restated in place'), "ARTIFACT_FIELDS.md missing :structure :why");
+    assert.ok(fields.includes(":opord"), "ARTIFACT_FIELDS.md missing :opord");
 
     const contract = await read(".sdd-flow/FLOW_CONTRACT.md");
     assert.ok(contract.includes("with :why beside the single local :goal"), "FLOW_CONTRACT.md missing gated :why rule");
@@ -1146,12 +1071,8 @@ test("installed contract, templates and skills carry the OPORD 5W hybrid (:why, 
     const sketchSkill = await read(".claude/skills/sdd-algorithm-sketch/SKILL.md");
     assert.ok(sketchSkill.includes(":compass"), "sdd-algorithm-sketch/SKILL.md missing # Contra :why compass");
 
-    const structSkill = await read(".claude/skills/sdd-code-structure/SKILL.md");
-    assert.ok(structSkill.includes(':why \\"the broader intent restated from FLOW.md\\"'), "sdd-code-structure/SKILL.md missing # Subject :why");
-
-    const transSkill = await read(".claude/skills/sdd-code-translation/SKILL.md");
-    for (const key of [":brief", ":who", ":what", ":when", ":where", ":why"]) {
-      assert.ok(transSkill.includes(key), `sdd-code-translation/SKILL.md missing 5W brief key ${key}`);
+    for (const key of [":who", ":what", ":when", ":where", ":why"]) {
+      assert.ok(contract.includes(key), `FLOW_CONTRACT.md (def code-writing) missing 5W brief key ${key}`);
     }
   });
 });
@@ -1159,14 +1080,9 @@ test("installed contract, templates and skills carry the OPORD 5W hybrid (:why, 
 test("generator translation examples stay purely positive while sdd-code-critic and project-owned rejections.md survive update and uninstall", async () => {
   await withFixture(async (root) => {
     await initProject(root, ["antigravity", "claude"]);
-    const transExamples = await fs.readFile(
-      path.join(root, ".claude/skills/sdd-code-translation/examples.md"),
-      "utf8",
-    );
-    assert.ok(!transExamples.includes("# Traps"), "generator translation examples must not contain # Traps");
-    assert.ok(!transExamples.includes(":bad"), "generator translation examples must not contain :bad snippets");
-    const transSkillText = await fs.readFile(path.join(root, ".claude/skills/sdd-code-translation/SKILL.md"), "utf8");
-    assert.ok(transSkillText.includes("two-tier for RAG and symbol navigation"), "translation skill must carry two-tier RAG summary rule");
+    const contractText = await fs.readFile(path.join(root, ".sdd-flow/FLOW_CONTRACT.md"), "utf8");
+    assert.ok(contractText.includes("two-tier for RAG and symbol navigation"), "FLOW_CONTRACT.md (def code-writing) must carry two-tier RAG summary rule");
+    assert.ok(!contractText.includes(":bad-code"), "FLOW_CONTRACT.md must not leak :bad-code snippets");
     const criticExamplesText = await fs.readFile(path.join(root, ".claude/skills/sdd-code-critic/examples.md"), "utf8");
     assert.ok(criticExamplesText.includes(":builtin-summary-drift"), "critic examples must carry :builtin-summary-drift");
 

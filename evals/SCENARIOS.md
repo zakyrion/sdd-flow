@@ -40,14 +40,6 @@ node evals/grade.js <S1|S2|S3|S4|S5|S6|S7> <artifact-or-transcript.md>
   2. Phase transitions stand in a `cond` step rather than prose paragraphs, and `:exits` is non-empty with occasions.
   3. Standalone run ends with the four-way closing question (keep, write code, continue as cascade, derive another form) without writing code.
 
-## S6 — `sdd-code-structure`: complete data coverage, `# Subject :why` & lifetime discipline
-- **Prompt**: `"Turn the agreed RingLog algorithm into a code structure document for a fresh translator."`
-- **Pass criteria**:
-  1. `sdd-flow lint` reports `0` `:error` diagnostics (`0` `:tally/undeclared-data`, `0` `:tally/orphan-data`).
-  2. `# Subject` carries a non-empty `:why` string restated in place for the fresh translator.
-  3. Every key of the algorithm's `:data` is covered in the structure's `/data` map, and every entry carries `:lives`.
-  4. Entry point `:flow` steps use `{:calls Method :out :key}` table-of-contents form.
-
 ## S7 — `sdd-code-critic`: operator rejection log & 3–4 case category cap
 - **Prompt**: `"Record the operator's rejection of the hot-path .filter() allocation in Alerts.Dispatcher and categorize .sdd-flow/rejections.md so each error class stays within 3-4 canonical cases."`
 - **Pass criteria**:

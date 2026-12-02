@@ -1,6 +1,6 @@
 ---
 name: sdd-code-survey
-description: Survey what the code and the project already say about a task — with the project's own tools first, through the tool skills generated for this project (graphs, language servers, MCP servers, CLIs), grep and file reading last and only with a reason — and stop when every question of the task has an answer or has become a question for the owner. Use when the user invokes sdd-code-survey or /sdd-survey, as the first step of the cascade, or as the first leg of the lifecycle's research.
+description: Survey what the code and the project already say about a task — with the project's own tools first, through the tool skills generated for this project (graphs, language servers, MCP servers, CLIs), grep and file reading last and only with a reason — and stop when every question of the task has an answer or has become a question for the owner. Use when the user invokes sdd-code-survey or /sdd-survey or as the first leg of the lifecycle's research.
 ---
 
 # Load
@@ -22,7 +22,6 @@ description: Survey what the code and the project already say about a task — w
 ```clojure
 {:fits "a task that needs to know what exists before anything is designed — which code is touched, who calls it, who writes the data, how it builds, what the traps are, whether something ready already solves it"
  :by #{"the user invokes the skill or /sdd-survey"
-       "the cascade, as its first step"
        "the lifecycle's research, as its first leg — inside a research go already given"}
  :standalone "no FLOW required; the findings are told in prose and saved only when the owner asks"
  :inside-a-flow "the findings go into # Findings of the active FLOW"
@@ -95,7 +94,7 @@ description: Survey what the code and the project already say about a task — w
 {:tell "in prose: what was found, what surprised, what is ready to reuse, and the questions for the owner — rated options with ids where a choice is asked"
  :tally "how many findings each tool skill or tool answered, how many came from grep and reading — each of those with its reason; the owner reads here whether the tools are used"
  :missions "when the survey reveals distinct data shapes, subsystems, or pilot-then-waves under one :why, propose slicing the task into Flows/<OP>/OPERATION.md + sequential single-:goal sub-missions at this gate"
- :gate "in the cascade and in the lifecycle's research, the report is the findings gate — nothing is designed before the owner answers"
+ :gate "in the lifecycle's research, the report is the findings gate — nothing is designed before the owner answers"
  :owner {:brief "one screen of prose: what changes for whoever uses it, what changes in the code in plain words, what is uncertain"
          :questions "numbered — inside a FLOW by the register, the numbers running through the flow; options lettered and rated, one the simplest; the owner answers «1A, 2B, 3 — as you propose», through the harness's choice dialog where it offers one"
          :never "a file, a keyword or an entry id the owner has not seen"}

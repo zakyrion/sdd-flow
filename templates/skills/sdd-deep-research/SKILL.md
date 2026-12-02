@@ -37,7 +37,7 @@ description: Run a source-verified research pass on questions with no fast right
 ```clojure
 {:axis [:full :sources]
  :full "the pass this file describes from # Conditions on — a trade-off map for a question with no fast right answer; /sdd-research"
- :sources "the light mode — /sdd-sources, or the cascade's extended variant (def sources-pass)"
+ :sources "the light mode — reachable via /sdd-sources (def sources-pass)"
  :unnamed "the invocation names no mode — /sdd-research is :full, /sdd-sources is :sources"}
 ```
 

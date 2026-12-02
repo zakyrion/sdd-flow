@@ -13,8 +13,8 @@ jobs:
         node: [20, 22, 24]
     name: Node ${{ matrix.node }}
     steps:
-      - uses: actions/checkout@v7
-      - uses: actions/setup-node@v7
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
         with:
           node-version: ${{ matrix.node }}
       - run: npm test
@@ -23,5 +23,7 @@ jobs:
           SMOKE="$(mktemp -d)"
           node "$GITHUB_WORKSPACE/bin/sdd-flow.js" init "$SMOKE" --tools claude,antigravity
           node "$GITHUB_WORKSPACE/bin/sdd-flow.js" doctor "$SMOKE"
+          node "$GITHUB_WORKSPACE/bin/sdd-flow.js" eval "$SMOKE"
+          node "$GITHUB_WORKSPACE/bin/sdd-flow.js" stats "$SMOKE"
           node "$GITHUB_WORKSPACE/bin/sdd-flow.js" update "$SMOKE"
           node "$GITHUB_WORKSPACE/bin/sdd-flow.js" uninstall "$SMOKE"

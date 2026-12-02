@@ -1,5 +1,5 @@
 ---
-description: Work out an algorithm as a spine of one-phrase steps, alone or as the cascade's algorithm step
+description: Work out an algorithm as a spine of one-phrase steps before writing code
 ---
 
 ```clojure

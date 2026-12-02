@@ -163,21 +163,6 @@ async function withFolder(files, run) {
 
 const fenced = (form) => `# Decisions\n\n\`\`\`clojure\n${form}\n\`\`\`\n`;
 
-test(":gate/chosen-not-top checks a :chosen only when it repeats an option verbatim", async () => {
-  const restated = fenced(`[{:id :ad-1 :auto-decided true :confidence 70
-  :chosen "take the first way, because it is the cheaper of the two"
-  :options [{:option "the first way" :confidence 70} {:option "the second way" :confidence 30}]
-  :because "why"}]`);
-  const wrong = fenced(`[{:id :ad-1 :auto-decided true :confidence 70
-  :chosen "the second way"
-  :options [{:option "the first way" :confidence 70} {:option "the second way" :confidence 30}]
-  :because "why"}]`);
-  const quiet = await withFolder({ "FLOW.md": restated }, (root) => lint(root));
-  assert.deepEqual(quiet.diagnostics.filter((d) => d.rule === ":gate/chosen-not-top"), []);
-  const loud = await withFolder({ "FLOW.md": wrong }, (root) => lint(root));
-  assert.equal(loud.diagnostics.filter((d) => d.rule === ":gate/chosen-not-top").length, 1);
-});
-
 test(":form/duplicate-id reads :part as an id only among the parts of a proposal, and an id only as a keyword", async () => {
   const runLog = fenced(`[{:part :schema :run 1 :outcome :written} {:part :schema :run 2 :outcome :fixed}
  {:decision "none" :what "a"} {:decision "none" :what "b"}]`);
@@ -212,6 +197,6 @@ test("a legacy staged-cascade folder still reads by form alone", async () => {
 
 test("the catalogue holds only rules that need nothing but the form", () => {
   for (const row of RULES) {
-    assert.ok(/^:(reader|form|gate|register|tally|provenance)\//u.test(row.rule), `${row.rule} is not a form rule`);
+    assert.ok(/^:(reader|form|register|tally|provenance)\//u.test(row.rule), `${row.rule} is not a form rule`);
   }
 });

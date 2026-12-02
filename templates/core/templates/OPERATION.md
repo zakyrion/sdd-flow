@@ -23,7 +23,6 @@
 ;; at most one sub-mission carries :status :active; :done and :dropped move immediately to Flows/Archive/<OP>/<MISSION>/
 [{:mission :01-pilot
   :goal "single uniform capability of this sub-mission"
-  :path #{:direct :cascade}
   :status :active
   :folder "Flows/<OP>/01_PILOT"}]
 ```

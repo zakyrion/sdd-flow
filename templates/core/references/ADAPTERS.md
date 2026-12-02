@@ -5,16 +5,14 @@
   {:canonical-source {:lifecycle "templates/skills/sdd-clojure-flow/SKILL.md"
                       :deep-research "templates/skills/sdd-deep-research/SKILL.md"
                       :project-init "templates/skills/sdd-project-init/SKILL.md"
-                      :cascade "templates/skills/sdd-cascade/SKILL.md"
                       :algorithm-sketch "templates/skills/sdd-algorithm-sketch/SKILL.md"
                       :algorithm-lift "templates/skills/sdd-algorithm-lift/SKILL.md"
                       :code-survey "templates/skills/sdd-code-survey/SKILL.md"
-                      :code-structure "templates/skills/sdd-code-structure/SKILL.md"
-                      :code-translation "templates/skills/sdd-code-translation/SKILL.md"
+                      :code-critic "templates/skills/sdd-code-critic/SKILL.md"
                       :code-review "templates/skills/sdd-code-review/SKILL.md"
                       :tool-skills "templates/skills/sdd-tool-skills/SKILL.md"}
    :entry-point :lifecycle ;; the other skills are reached through it, or called by name
-   :handoff "the lifecycle skill asks permission before switching the research, the sketch or the lift skill on; the survey is the research's own first leg; the cascade runs its chain of skills in order"
+   :handoff "the lifecycle skill asks permission before switching the research, the sketch or the lift skill on; the survey is the research's own first leg"
    :project-core ".sdd-flow/"
    :startup-read [".sdd-flow/references/CLOJURE_NOTATION.md"]
    :then (when (project-adapter-present? ".sdd-flow/project.md")
@@ -66,12 +64,10 @@
               :skills #{".agents/skills/sdd-clojure-flow/SKILL.md"
                         ".agents/skills/sdd-deep-research/SKILL.md"
                         ".agents/skills/sdd-project-init/SKILL.md"
-                        ".agents/skills/sdd-cascade/SKILL.md"
                         ".agents/skills/sdd-algorithm-sketch/SKILL.md"
                         ".agents/skills/sdd-algorithm-lift/SKILL.md"
                         ".agents/skills/sdd-code-survey/SKILL.md"
-                        ".agents/skills/sdd-code-structure/SKILL.md"
-                        ".agents/skills/sdd-code-translation/SKILL.md"
+                        ".agents/skills/sdd-code-critic/SKILL.md"
                         ".agents/skills/sdd-code-review/SKILL.md"
                         ".agents/skills/sdd-tool-skills/SKILL.md"}}
  :rules "AGENTS.md and .agents/rules/*.md load automatically into <user_rules> by directory hierarchy — do not re-read AGENTS.md from disk when already injected"
@@ -88,12 +84,10 @@
  :skill #{".claude/skills/sdd-clojure-flow/SKILL.md"
           ".claude/skills/sdd-deep-research/SKILL.md"
           ".claude/skills/sdd-project-init/SKILL.md"
-          ".claude/skills/sdd-cascade/SKILL.md"
           ".claude/skills/sdd-algorithm-sketch/SKILL.md"
           ".claude/skills/sdd-algorithm-lift/SKILL.md"
           ".claude/skills/sdd-code-survey/SKILL.md"
-          ".claude/skills/sdd-code-structure/SKILL.md"
-          ".claude/skills/sdd-code-translation/SKILL.md"
+          ".claude/skills/sdd-code-critic/SKILL.md"
           ".claude/skills/sdd-code-review/SKILL.md"
           ".claude/skills/sdd-tool-skills/SKILL.md"}
  :commands #{".claude/commands/sdd-flow/start.md"
@@ -102,20 +96,18 @@
              ".claude/commands/sdd-flow/promote.md"
              ".claude/commands/sdd-research.md"
              ".claude/commands/sdd-project-init.md"
-             ".claude/commands/sdd-cascade.md"
              ".claude/commands/sdd-sketch.md"
              ".claude/commands/sdd-lift.md"
              ".claude/commands/sdd-survey.md"
              ".claude/commands/sdd-sources.md"
-             ".claude/commands/sdd-structure.md"
-             ".claude/commands/sdd-translate.md"
+             ".claude/commands/sdd-critic.md"
              ".claude/commands/sdd-review.md"
              ".claude/commands/sdd-tools.md"}
  :invocation {:implicit "skill auto-invocation by description"
               :explicit #{"/sdd-flow:start" "/sdd-flow:resume" "/sdd-flow:close"
-                          "/sdd-flow:promote" "/sdd-research" "/sdd-project-init" "/sdd-cascade"
+                          "/sdd-flow:promote" "/sdd-research" "/sdd-project-init"
                           "/sdd-sketch" "/sdd-lift" "/sdd-survey" "/sdd-sources"
-                          "/sdd-structure" "/sdd-translate" "/sdd-review" "/sdd-tools"}}
+                          "/sdd-critic" "/sdd-review" "/sdd-tools"}}
  :choice-dialog "AskUserQuestion — one to four questions per call, two to four options each, a free «Other» added by the harness; the letter and the rating in each option's label"
  :narrowed (when (adapter-declares? :exclusive)
              (:then (drop-implicit-invocation!)

@@ -23,7 +23,7 @@
  {:form ":keyword"
   :name :keyword
   :read "self-evident label, verdict, enum, or sibling task reference"}
- {:form ":keyword in :reads :writes :in :out :scratch :fields or a step's :out"
+ {:form ":keyword in :reads or :writes of an algorithm step"
   :name :data-reference
   :read "names the structure declared under the same key in the :data of the same document; a structure born in a later stage lives in that stage's data map"}
  {:form "BareSymbol"

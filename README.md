@@ -95,11 +95,8 @@ With `--tools claude`, your project gets eleven skills and fifteen slash command
 | `/sdd-flow:promote <rule>` | Lift a rule that matured in this project into the canon, delta first. |
 | `/sdd-research <question>` | Run a source-verified research pass and return a trade-off map. |
 | `/sdd-sources <rules or problem>` | The light research: the primary source of every rule a design leans on, and whether a ready solution exists. |
-| `/sdd-cascade [task]` | Carry a large refactoring or a new system through survey, algorithm, structure, translation and review; resume one in progress. |
 | `/sdd-survey <task>` | Survey the code with the project's own tools first — through its generated tool skills — grep last and only with a reason. |
 | `/sdd-tools [change\|remove\|check]` | Turn the project's search tools into generated skills, one per kind of question, and keep their registry. |
-| `/sdd-structure <algorithm>` | Turn an agreed algorithm into the structure of the code — the one document a translator reads. |
-| `/sdd-translate <structure>` | Write the code from a structure document in a fresh agent, alone or in parallel parts. |
 | `/sdd-review <change>` | Check a change by running the project's meters and checks against every acceptance row. |
 | `/sdd-sketch <what it is about>` | Work out a small algorithm as one Clojure document, in this session; when you agree to it, ask what happens next. |
 | `/sdd-lift [bound\|clean] <what to lift>` | Lift the algorithm out of existing code into a Clojure document a person can read — with a code map beside it, or without. |
@@ -137,7 +134,6 @@ your-project/
 │   ├── skills/sdd-clojure-flow/SKILL.md
 │   ├── skills/sdd-deep-research/SKILL.md
 │   ├── skills/sdd-project-init/SKILL.md
-│   ├── skills/sdd-cascade/SKILL.md
 │   ├── skills/sdd-algorithm-sketch/SKILL.md
 │   ├── skills/sdd-algorithm-lift/SKILL.md
 │   ├── skills/sdd-code-{survey,structure,translation,review}/SKILL.md
@@ -250,8 +246,6 @@ The cascade is not a monolith. It is a short chain of skills, each of which also
 (-> survey      ;; /sdd-survey — what the code and the project already say, found with the project's own tools first
     sources     ;; /sdd-sources — optional: the primary source of every rule the design leans on, and whether a ready solution exists
     algorithm   ;; /sdd-sketch — the one-phrase spine of steps and its data, agreed with you
-    structure   ;; /sdd-structure — the entry point, methods, data with its lifetime; the one document written for another agent
-    translation ;; /sdd-translate — the code, written in a fresh agent from the structure alone; parallel parts as an option
     review)     ;; /sdd-review — the project's meters and checks against every acceptance row; the behavior verdict
 ```
 

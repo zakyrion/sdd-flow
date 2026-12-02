@@ -48,22 +48,6 @@
                      (ask-user!))})
 ```
 
-```clojure
-(def path
-  {:axis [:direct :cascade]
-   :applies-to :mutation
-   :direct "minimal or well-bounded change — the FLOW alone carries it"
-   :cascade "large refactoring, or a new system whose algorithm must be invented (def cascade)"
-   :assessed-by "rated by the agent at normalization with confidence; confirmed by the owner at the gate"
-   :candidates #{"a large refactoring"
-                 "a new system whose algorithm must be invented"}
-   :not-cascade "integrating an existing engine feature, library, or mechanism goes :direct; cascade skills remain callable one by one"
-   :tiers "an answer is answered; a direct task is carried by its FLOW; a cascaded task by its folder"
-   :escalation "a direct task that outgrows minimal scope records an amendment and asks for the cascade"
-   :never #{"taking the cascade without the owner's word"
-            "skipping the cascade because it is long"}})
-```
-
 # Project
 
 ```clojure
@@ -113,7 +97,7 @@
 
 ```clojure
 (def owner-brief
-  {:when "every stop awaiting the owner's word — confirmation, findings, plan, cascade gates, closing questions"
+  {:when "every stop awaiting the owner's word — confirmation, findings, plan, closing questions"
    :fits "one screen — up to ~20 lines of prose before the questions"
    :parts ["what changes for whoever uses the product"
            "what changes in the code, in plain words"
@@ -182,14 +166,14 @@
 
 ```clojure
 (def flow-document
-  {:home "Flows/<TASK>/FLOW.md standalone, or Flows/<OP>/<MISSION>/FLOW.md under Flows/<OP>/OPERATION.md (def operation); cascade adds ALGO_*/STRUCTURE_* beside FLOW (def cascade)"
+  {:home "Flows/<TASK>/FLOW.md standalone, or Flows/<OP>/<MISSION>/FLOW.md under Flows/<OP>/OPERATION.md (def operation); optional ALGO_* or RESEARCH_* documents sit beside FLOW"
    :archive "Flows/Archive/<TASK>/ standalone; Flows/Archive/<OP>/<MISSION>/ per finished sub-mission, plus Flows/Archive/<OP>/OPERATION.md when the operation finishes"
    :legacy "Flows/FLOW_<TASK>.md is read as a one-file folder; resume and close discover all shapes"
    :first-write "create immediately after confirmed task statement (research go) before research artifacts"
    :contains #{:raw-request :confirmed-normalized-contract :plan :findings :research-document
                :decisions :disproven :attempted :progress :acceptance :resume-context}
    :progress-keys "closed schema (:status :completed :current :remaining :stage :variant :mode :next :next-invocation :blocker :blocked-by :operation :active-mission :resume-context) — enforced by :form/progress-shape"
-   :satellites "STRUCTURE_*, ALGO_*, RESEARCH_* stay reference/on-demand — never in global session-start read: always"
+   :satellites "ALGO_* and RESEARCH_* stay reference/on-demand — never in global session-start read: always"
    :roles #{:cross-session-memory :change-history :execution-contract}
    :source-precedence [:raw-request :confirmed-contract :later-confirmed-amendments]
    :never #{"replace raw request"
@@ -215,7 +199,7 @@
                           "mark :done in # Missions and open the next :pending sub-mission (or close OPERATION.md)")
    :operation-close "when every # Missions entry is :done or :dropped, set # Progress :status :complete and move OPERATION.md to Flows/Archive/<OP>/OPERATION.md"
    :never #{"more than one :active sub-mission at once"
-            "keeping finished sub-missions or pilot STRUCTURE_*.md in active session-start"
+            "keeping finished sub-missions or satellite docs in active session-start"
             "copying tactical turn-by-turn votes into # Standing decided"}})
 ```
 
@@ -397,18 +381,28 @@
 ```clojure
 (def execute
   {:requires #{:confirmed-implementation-map :fresh-go :active-flow}
-   :order (-> "smallest safe change"
+   :order (-> "smallest safe change following (def code-writing)"
               "proportional verification"
-              "acceptance meters"
+              "acceptance meters and sdd-code-critic when eval is on"
               "diagnostic reread"
               "FLOW close")
    :scope "only the confirmed map"
-   :cascade "on :path :cascade, run the cascade chain under its gates (def cascade); translation starts only after structure gate"
    :emergent "a choice absent from the confirmed map is a late-discovered ? (def emergent-decision)"
    :when (scope-materially-changes?)
    :then (:then (record-change!)
                 (stop!)
                 (request-new-confirmation!))})
+
+```
+
+```clojure
+(def code-writing
+  {:exemplars "anchor on positive :exemplars (:patterns, :templates, {:live-code [...]}, or :none) — never feed rejections.md or :bad snippets into code generation"
+   :inline-threshold "keep a short linear flow (< ~35 lines where each step runs once) inline as one readable paragraph in the entry method — never invent artificial single-use pass-through helpers"
+   :state-machine "branch on state in the entry method itself (condition -> method, one line per state) with zero repeated state guards inside callees; store and poll contract operations directly"
+   :state-lifetime "values used within one step or frame stay locals or parameters — instance fields hold only state that genuinely survives across frames or steps"
+   :summaries "two-tier for RAG and symbol navigation: every declared type and public/entry method carries a concise 1-2 sentence summary where sentence one states purpose (what consumers or the product get from it) and sentence two states mechanism/contract — mechanism never replaces purpose; no <param>/<returns> bloat"
+   :delegation "when delegating disjoint files to fresh worker subagents, pass a compact 5W brief {:who :what :when :where :why} plus positive :exemplars — never raw session chat"})
 ```
 
 ```clojure
@@ -429,7 +423,6 @@
    :accept :when-present
    :diagnostic :when-code-changed
    :critic "when code changed and eval is on (.sdd-flow/config.json eval != false, toggled via sdd-flow eval on|off)"
-   :review :when-cascaded
    :runtime :when-only-user-can-verify
    :commit :only-when-requested
    :research-document "archived with its linking FLOW"
@@ -458,7 +451,6 @@
 (def resume-contract
   {:read-first "active standalone Flows/<TASK>/FLOW.md, or Flows/<OP>/OPERATION.md + its single :active Flows/<OP>/<MISSION>/FLOW.md (or legacy Flows/FLOW_<TASK>.md)"
    :reconstruct #{:confirmed-contract :standing-decided :missions :findings :research-document :decisions :disproven :attempted :progress :acceptance}
-   :cascaded "on :path :cascade, also reconstruct variant, mode, and current step from # Progress"
    :validate "check current project state against FLOW and OPERATION claims"
    :never "repeat completed work or archived sub-missions"
    :then (cond

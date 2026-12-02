@@ -146,44 +146,6 @@ export async function gradeScenario(scenario, targetPath, options = {}) {
     return { ok: failures.length === 0, scenario, failures };
   }
 
-  if (scenario === "S6") {
-    const lintRes = await lint(targetPath);
-    const errors = lintRes.diagnostics.filter((d) => d.severity === ":error");
-    if (errors.length > 0) failures.push(`lint errors: ${errors.map((e) => e.rule).join(", ")}`);
-
-    let hasSubjectWhy = false;
-    let hasCallSteps = false;
-    let allLives = true;
-    let sawData = false;
-    walk({ type: "vector", values: forms }, (n) => {
-      if (n.type !== "map") return;
-      if (field(n, ":structure") && field(n, ":touches")) {
-        const w = field(n, ":why");
-        if (w?.type === "string" && w.value.trim().length > 0) hasSubjectWhy = true;
-      }
-      if (field(n, ":calls") && field(n, ":out")) hasCallSteps = true;
-      for (let i = 0; i + 1 < n.values.length; i += 2) {
-        const k = n.values[i];
-        const v = n.values[i + 1];
-        if (k.type === "keyword" && k.value.endsWith("/data") && v.type === "map") {
-          sawData = true;
-          for (let j = 1; j < v.values.length; j += 2) {
-            if (!field(v.values[j], ":lives")) allLives = false;
-          }
-        }
-      }
-    });
-    if (!hasSubjectWhy) failures.push("missing non-empty :why in # Subject map");
-    if (!sawData) failures.push("missing :<Name>/data map");
-    if (!hasCallSteps) failures.push("entry :flow steps must use {:calls Method :out :key}");
-    if (!allLives) failures.push("every structure data entry must declare :lives");
-    if (options.requiredDataKeys) {
-      for (const reqKey of options.requiredDataKeys) {
-        if (!content.includes(reqKey)) failures.push(`missing algorithm data key ${reqKey}`);
-      }
-    }
-    return { ok: failures.length === 0, scenario, failures };
-  }
 
   if (scenario === "S7") {
     const lintRes = await lint(targetPath);
@@ -241,7 +203,7 @@ const isMain = process.argv[1] && path.resolve(process.argv[1]) === fileURLToPat
 if (isMain) {
   const [scenario, target] = process.argv.slice(2);
   if (!scenario || !target) {
-    console.error("Usage: node evals/grade.js <S1|S2|S3|S4|S5|S6|S7> <file.md>");
+    console.error("Usage: node evals/grade.js <S1|S2|S3|S4|S5|S7> <file.md>");
     process.exit(1);
   }
   const res = await gradeScenario(scenario, path.resolve(target));

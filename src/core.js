@@ -58,21 +58,21 @@ const CORE_FILES = [
   ["templates/core/templates/PROJECT.md", ".sdd-flow/templates/PROJECT.md"],
   ["templates/core/templates/REJECTIONS.md", ".sdd-flow/templates/REJECTIONS.md"],
 ];
-// The skills of the cascade's chain that are new in 0.5.0: each is standalone,
-// installed for both agents, and reached by its own command.
 const CODE_SKILLS = [
   "sdd-code-survey",
-  "sdd-code-structure",
-  "sdd-code-translation",
   "sdd-code-critic",
   "sdd-code-review",
   "sdd-tool-skills",
+];
+const RETIRED_CODE_SKILLS = [
+  "sdd-cascade",
+  "sdd-code-structure",
+  "sdd-code-translation",
 ];
 const ALL_SKILLS = [
   "sdd-clojure-flow",
   "sdd-deep-research",
   "sdd-project-init",
-  "sdd-cascade",
   "sdd-algorithm-sketch",
   "sdd-algorithm-lift",
   ...CODE_SKILLS,
@@ -80,8 +80,6 @@ const ALL_SKILLS = [
 const CODE_COMMANDS = [
   "sdd-survey",
   "sdd-sources",
-  "sdd-structure",
-  "sdd-translate",
   "sdd-critic",
   "sdd-review",
   "sdd-tools",
@@ -93,7 +91,6 @@ const CLAUDE_COMMAND_FILES = [
   ["templates/claude/commands/sdd-flow/promote.md", ".claude/commands/sdd-flow/promote.md"],
   ["templates/claude/commands/sdd-research.md", ".claude/commands/sdd-research.md"],
   ["templates/claude/commands/sdd-project-init.md", ".claude/commands/sdd-project-init.md"],
-  ["templates/claude/commands/sdd-cascade.md", ".claude/commands/sdd-cascade.md"],
   ["templates/claude/commands/sdd-sketch.md", ".claude/commands/sdd-sketch.md"],
   ["templates/claude/commands/sdd-lift.md", ".claude/commands/sdd-lift.md"],
   ...CODE_COMMANDS.map((command) => [
@@ -661,7 +658,7 @@ async function removeEmptyManagedDirectories(root) {
     ".agents/skills/sdd-algorithm-sketch",
     ".agents/skills/sdd-algorithm-lift/agents",
     ".agents/skills/sdd-algorithm-lift",
-    ...CODE_SKILLS.flatMap((skill) => [
+    ...[...CODE_SKILLS, ...RETIRED_CODE_SKILLS].flatMap((skill) => [
       `.agents/skills/${skill}/agents`,
       `.agents/skills/${skill}`,
     ]),
@@ -675,7 +672,7 @@ async function removeEmptyManagedDirectories(root) {
     ".claude/skills/sdd-cascade",
     ".claude/skills/sdd-algorithm-sketch",
     ".claude/skills/sdd-algorithm-lift",
-    ...CODE_SKILLS.map((skill) => `.claude/skills/${skill}`),
+    ...[...CODE_SKILLS, ...RETIRED_CODE_SKILLS].map((skill) => `.claude/skills/${skill}`),
     ".claude/skills",
     ".claude",
     ".sdd-flow/references",
