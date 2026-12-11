@@ -22,7 +22,7 @@ description: Check that a change does what the task asked by running the project
  :by #{"the user invokes the skill or /sdd-review, naming the change — a diff, files, a task"
        "the lifecycle, during execution verification"}
  :runs-in "this session — it reads what the instruments print, not every file as a stranger"
- :mutates "# Acceptance, # Decisions and # Amendments of the active FLOW, the telemetry row, and nothing else; a fix is a new task step, never done from the review"}
+ :mutates "# Acceptance, # Decisions and # Amendments of the active FLOW, BRIEF.md when sdd-backbrief :delta runs, the telemetry row, and nothing else; a fix is a new task step, never done from the review"}
 ```
 
 # Run
@@ -33,7 +33,7 @@ description: Check that a change does what the task asked by running the project
     (:step-3 "where a meter points into a file, read those lines — only those")
     (:step-4 "ask 'sdd-flow eval': on — run sdd-code-critic :audit, conformance then critic, in one fresh subagent; conform — its :conform alone; off — go to :step-5. The skill names what is logged; a :reject of either step returns the task before troubling the owner, an ambiguous or :unproven item becomes the owner's question")
     (:step-5 "put every declared addition of # Added that the audit found to the owner — accept or remove")
-    (:step-6 "ask the owner for the check only the owner can make — the rows marked :owner, play the scene, try the screen — and log their word when an audit ran: accepted, 'sdd-flow stats human-pass --task <task>'; rejected, before any fix, sdd-code-critic :record through its subagent, then 'sdd-flow stats human-reject'; silence is not a pass and is not logged"))
+    (:step-6 "when sdd-backbrief :plan ran, BRIEF.md exists, # Added is non-empty, or > 2 product files changed, run sdd-backbrief :delta (refresh BRIEF.md and frame SOP clones vs file:line deviations + 2-4 inspection hotspots); then ask the owner for the human check — :owner rows, play the scene, try the screen — and log their word when an audit ran: accepted, 'sdd-flow stats human-pass --task <task>'; rejected, before any fix, sdd-code-critic :record through its subagent, then 'sdd-flow stats human-reject'; silence is not a pass and is not logged"))
 ```
 
 # Verdict

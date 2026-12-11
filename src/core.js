@@ -64,6 +64,7 @@ const CODE_SKILLS = [
   "sdd-code-distill",
   "sdd-code-review",
   "sdd-tool-skills",
+  "sdd-backbrief",
 ];
 const RETIRED_CODE_SKILLS = [
   "sdd-cascade",
@@ -85,6 +86,7 @@ const CODE_COMMANDS = [
   "sdd-distill",
   "sdd-review",
   "sdd-tools",
+  "sdd-backbrief",
 ];
 const CLAUDE_COMMAND_FILES = [
   ["templates/claude/commands/sdd-flow/start.md", ".claude/commands/sdd-flow/start.md"],

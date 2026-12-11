@@ -173,7 +173,7 @@
    :contains #{:raw-request :confirmed-normalized-contract :plan :findings :research-document
                :decisions :disproven :attempted :added :progress :acceptance :resume-context}
    :progress-keys "closed schema (:status :completed :current :remaining :stage :variant :mode :next :next-invocation :blocker :blocked-by :operation :active-mission :resume-context) — enforced by :form/progress-shape"
-   :satellites "ALGO_* and RESEARCH_* stay reference/on-demand — never in global session-start read: always"
+   :satellites "BRIEF.md (human shared-understanding board), ALGO_*, and RESEARCH_* stay reference/on-demand — never in global session-start read: always"
    :roles #{:cross-session-memory :change-history :execution-contract}
    :source-precedence [:raw-request :confirmed-contract :later-confirmed-amendments]
    :never #{"replace raw request"
@@ -194,7 +194,7 @@
                              "open only the first sub-mission Flows/<OP>/<MISSION-1>/FLOW.md")
    :inheritance "sub-missions inherit :why and # Standing decided; tactical votes stay local to the sub-mission"
    :sub-mission-close (-> "verify every # Acceptance meter of the sub-mission"
-                          "promote cross-mission invariants into # Standing decided of OPERATION.md"
+                          "promote cross-mission invariants into # Standing decided of OPERATION.md by topic (updating superseded rules in place, never leaving bare archived decision numbers)"
                           "move Flows/<OP>/<MISSION>/ whole to Flows/Archive/<OP>/<MISSION>/"
                           "mark :done in # Missions and open the next :pending sub-mission (or close OPERATION.md)")
    :operation-close "when every # Missions entry is :done or :dropped, set # Progress :status :complete and move OPERATION.md to Flows/Archive/<OP>/OPERATION.md"
@@ -372,6 +372,7 @@
    :contains #{:scope :decisions :ordered-steps :risks :acceptance}
    :questions "consolidate unresolved decisions"
    :record "write plan and open decisions into active FLOW"
+   :backbrief "on Operation sub-missions or multi-file (> 2 files) / cross-boundary changes, run sdd-backbrief :plan (conflict check, SOP vs deviations, <= 8-node slice, BRIEF.md) before implementation go"
    :result "new implementation task map"
    :then "wait for fresh implementation go"})
 ```

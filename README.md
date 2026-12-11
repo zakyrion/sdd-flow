@@ -31,7 +31,7 @@ Anyone who works with coding agents keeps hitting the same failure modes:
 6. **Options come rated.** Whenever the agent offers you a choice, each option carries a confidence number: how likely *it* is the right decision. Evidence quality is a separate axis, and the two are never collapsed into one figure.
 7. **You read the chat, not the files.** Every stop that waits for your word is one screen of prose — what will change for whoever uses the product, what will change in the code in plain words, and what the agent is not sure of — followed by numbered questions with lettered, rated options. You answer `1A, 2B, 3 — as you propose`, or through your harness's own choice dialog where it has one. The numbers run through the whole task and are the ids of the decision register, so `3A` means the same thing a week later; a question already answered comes back only as *"in question 3 you chose A — now Y is known; keep A?"*. After every answer the agent reads the register back from the file and tells you in one line what it now says. The files are for the agents.
 8. **Deep research when there is no fast answer.** For questions that only have trade-offs, a second skill runs a source-verified pass: real sources first, the agent's own knowledge last, and a trade-off map instead of a manufactured recommendation.
-9. **Work too big for one task is split, not staged.** When the intent needs several different kinds of work, the agent proposes an *operation*: a list of sub-missions with one goal each, at most one active at a time, each with its own FLOW. Surveying, sourcing rules, sketching an algorithm and reviewing are standalone skills you call when a task earns them.
+9. **Work too big for one task is split, not staged — with shared understanding maintained.** When the intent needs several different kinds of work, the agent proposes an *operation*: a list of sub-missions with one goal each, at most one active at a time, each with its own FLOW, plus one living human-readable board (`BRIEF.md`) kept current via FM 6-0 / ADP 6-0 backbriefs (`/sdd-backbrief`: flat active decisions with contradiction checks, a `<= 8`-node maneuver slice diagram, and SOP-clones vs `file:line` deviations triage before and after code).
 
 ## What a session looks like
 
@@ -84,7 +84,7 @@ That promise belongs to the CLI. Writing into a document your project owns is a 
 
 ## Using it with Claude Code
 
-With `--tools claude`, your project gets ten skills and fourteen slash commands:
+With `--tools claude`, your project gets eleven skills and fifteen slash commands:
 
 | Command | What it does |
 | --- | --- |
@@ -98,6 +98,7 @@ With `--tools claude`, your project gets ten skills and fourteen slash commands:
 | `/sdd-tools [change\|remove\|check]` | Turn the project's search tools into generated skills, one per kind of question, and keep their registry. |
 | `/sdd-critic [audit\|conform\|record\|on\|off]` | Audit a change in one fresh subagent — conformance to the task, then quality — record a rejection, or set the eval cycle. |
 | `/sdd-distill [class]` | Distill repeated rejections of one kind into a linter, a positive rule for the author, and a short back-tested ban for the critic. |
+| `/sdd-backbrief [plan\|delta\|sync]` | Build or refresh FM 6-0 / ADP 6-0 shared understanding (`BRIEF.md`): pre-code Plan Backbrief, post-code SOP-vs-deviations review map, or decision-conflict sync. |
 | `/sdd-review <change>` | Check a change by running the project's meters and checks against every acceptance row. |
 | `/sdd-sketch <what it is about>` | Work out a small algorithm as one Clojure document, in this session; when you agree to it, ask what happens next. |
 | `/sdd-lift [bound\|clean] <what to lift>` | Lift the algorithm out of existing code into a Clojure document a person can read — with a code map beside it, or without. |
@@ -107,7 +108,7 @@ The workflow skills trigger implicitly on normal conversation — except `sdd-pr
 
 ## Using it with Antigravity
 
-With `--tools claude,antigravity`, `sdd-flow` writes `.agents/skills.json` pointing to `.claude/skills`, so Antigravity discovers all ten framework skills — plus any project skills in `.claude/skills` — without duplicating files. With `--tools antigravity` alone, the ten `SKILL.md` files are installed directly into `.agents/skills/`.
+With `--tools claude,antigravity`, `sdd-flow` writes `.agents/skills.json` pointing to `.claude/skills`, so Antigravity discovers all eleven framework skills — plus any project skills in `.claude/skills` — without duplicating files. With `--tools antigravity` alone, the eleven `SKILL.md` files are installed directly into `.agents/skills/`.
 
 - **Progressive disclosure**: Antigravity loads only skill names and descriptions at startup and reads a skill's body on demand.
 - **Choice dialog**: Every gate uses Antigravity's native `ask_question` dialog with numbered questions and rated options.
@@ -140,10 +141,11 @@ your-project/
 │   ├── skills/sdd-algorithm-sketch/SKILL.md
 │   ├── skills/sdd-algorithm-lift/SKILL.md
 │   ├── skills/sdd-code-{survey,critic,distill,review}/SKILL.md
+│   ├── skills/sdd-backbrief/SKILL.md
 │   ├── skills/sdd-tool-skills/SKILL.md
 │   ├── skills/tool-<question>/SKILL.md  #   YOUR generated tool skills (yours; unmanaged)
 │   ├── commands/sdd-flow/{start,resume,close,promote}.md
-│   ├── commands/sdd-{research,sources,survey,tools,sketch,critic,distill,review,lift}.md
+│   ├── commands/sdd-{research,sources,survey,tools,sketch,critic,distill,backbrief,review,lift}.md
 │   └── commands/sdd-project-init.md
 ├── .agents/                        # with --tools antigravity
 │   ├── skills.json                 #   paired with claude: points at .claude/skills (zero duplication)

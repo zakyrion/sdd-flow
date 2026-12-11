@@ -153,6 +153,18 @@
    :never #{"a green that rests on a deferral" "a failure without a level"}})
 ```
 
+```clojure
+(def backbrief
+  {:is "ADP 6-0 / FM 6-0 shared-understanding discipline across long FLOWs and Operations — pre-code Plan Backbrief (:plan), post-code Execution Delta-Backbrief (:delta), and mid-operation decision-contradiction sync (:sync)"
+   :skill "sdd-backbrief — also reachable as /sdd-backbrief"
+   :modes #{:plan :delta :sync}
+   :board "Flows/<OP>/BRIEF.md for an Operation or Flows/<TASK>/BRIEF.md for a standalone FLOW — overwritten as a scannable <= 90-second human Markdown snapshot (flat active-decisions table with :supersedes, <= 8-node single-axis maneuver slice, SOP clones vs file:line deviations and hotspots); zero Clojure EDN"
+   :runs-in "the current session"
+   :never #{"whole-state diagrams over 8 nodes or mixing DI wiring with runtime flow"
+            "bare decision numbers without restating the active rule in plain words"
+            "black-box multi-file review hand-offs that hide SOP deviations"}})
+```
+
 # Promote
 
 ```clojure

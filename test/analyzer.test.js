@@ -195,6 +195,50 @@ test("a legacy staged-cascade folder still reads by form alone", async () => {
   assert.deepEqual(result.diagnostics, []);
 });
 
+test("a task folder carrying a human-prose BRIEF.md with tables and Mermaid slice beside FLOW.md lints cleanly", async () => {
+  const humanBrief = [
+    "---",
+    "category: A",
+    "read: reference",
+    "status: partial",
+    "---",
+    "",
+    "# BRIEF — Retry Exhausted Notice",
+    "",
+    "## 1. Intent & Current Mission",
+    "Emit one bounded notice when a job exhausts its retry budget so operators see silent stalls.",
+    "",
+    "## 2. Active Decisions & Standing Rules",
+    "| Topic | Active Rule | Why | Source / Supersedes |",
+    "| --- | --- | --- | --- |",
+    "| Delivery | Bounded ring log, no heap resize per tick | Steady-state memory cap | Supersedes #1 (unbounded array draft) |",
+    "",
+    "## 3. Maneuver Slice",
+    "```mermaid",
+    "flowchart LR",
+    "  Queue[\"RetryQueue (existing)\"] --> Notice[\"[NEW] ExhaustedNotice\"]",
+    "  Notice --> Sink[\"[MOD] AlertSink\"]",
+    "```",
+    "",
+    "## 4. SOP vs Deviations & Hotspots",
+    "- **SOP clones:** 3 notice serializers match `BaseNoticeSerializer.ts`.",
+    "- **Deviation:** `src/Jobs/RetryQueue.ts:88` resets counter before ring push.",
+    "",
+  ].join("\n");
+  const flowDoc = '# Task\n\n```clojure\n{:task :retry-notice :why "surface silent stalls" :goal "emit notice"}\n```\n';
+  const folderResult = await withFolder(
+    { "FLOW.md": flowDoc, "BRIEF.md": humanBrief },
+    (dir) => lint(dir),
+  );
+  assert.deepEqual(folderResult.diagnostics, []);
+
+  const fileResult = await withFolder(
+    { "BRIEF.md": humanBrief },
+    (dir) => lint(path.join(dir, "BRIEF.md")),
+  );
+  assert.deepEqual(fileResult.diagnostics, []);
+});
+
 test("the catalogue holds only rules that need nothing but the form", () => {
   for (const row of RULES) {
     assert.ok(/^:(reader|form|register|tally|provenance)\//u.test(row.rule), `${row.rule} is not a form rule`);

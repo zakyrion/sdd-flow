@@ -641,7 +641,32 @@ const ALGORITHM_SKILLS = [
   {
     skill: "sdd-code-review",
     command: "sdd-review",
-    markers: ["name: sdd-code-review", "# Run", "# Verdict", "# Report", ":levels", ":boundary"],
+    markers: ["name: sdd-code-review", "# Run", "# Verdict", "# Report", ":levels", ":boundary", "sdd-backbrief :delta"],
+  },
+  {
+    skill: "sdd-backbrief",
+    command: "sdd-backbrief",
+    markers: [
+      "name: sdd-backbrief",
+      "# Board",
+      "# Plan",
+      "# Delta",
+      "# Sync",
+      "# Tell",
+      "(def human-board",
+      "(def plan-backbrief",
+      "(def delta-backbrief",
+      "(def sync-backbrief",
+      "BRIEF.md",
+      ":supersedes",
+      "<= 8",
+    ],
+    companionExamples: [
+      "# Example: decision table and contradiction catch",
+      "# Example: maneuver slice diagram, bad and good",
+      "# Example: Plan Backbrief and cognitive batch cap",
+      "# Example: Execution Delta-Backbrief for human review",
+    ],
   },
 ];
 
@@ -651,7 +676,7 @@ test("every skill that stops for the owner tells it as the owner's brief", async
   await withFixture(async (root) => {
     await initProject(root, ["claude"]);
     const read = (skill) => fs.readFile(path.join(root, `.claude/skills/${skill}/SKILL.md`), "utf8");
-    for (const skill of ["sdd-code-survey", "sdd-algorithm-sketch", "sdd-algorithm-lift", "sdd-code-distill", "sdd-tool-skills", "sdd-deep-research", "sdd-project-init"]) {
+    for (const skill of ["sdd-code-survey", "sdd-algorithm-sketch", "sdd-algorithm-lift", "sdd-code-distill", "sdd-backbrief", "sdd-tool-skills", "sdd-deep-research", "sdd-project-init"]) {
       const text = await read(skill);
       assert.ok(text.includes(":owner {:brief"), `${skill} carries no copy of the owner's brief`);
       assert.ok(text.includes("«1A, 2B, 3 — as you propose»"), `${skill} does not state the answer form`);
@@ -1089,6 +1114,8 @@ test("every canonical example document lints with zero errors and leaks no Fanta
       ".claude/skills/sdd-algorithm-sketch/examples.md",
       ".claude/skills/sdd-algorithm-lift/examples.md",
       ".claude/skills/sdd-code-critic/examples.md",
+      ".claude/skills/sdd-code-distill/examples.md",
+      ".claude/skills/sdd-backbrief/examples.md",
     ];
     for (const rel of exampleTargets) {
       const result = await lint(path.join(root, rel));
