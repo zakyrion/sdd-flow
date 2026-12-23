@@ -668,6 +668,20 @@ const ALGORITHM_SKILLS = [
       "# Example: Execution Delta-Backbrief for human review",
     ],
   },
+  {
+    skill: "sdd-reconcile",
+    command: "sdd-reconcile",
+    markers: [
+      "name: sdd-reconcile",
+      "# Reconcile",
+      "# Decision map",
+      "# Tell",
+      "(def reconcile",
+      "(def decision-map",
+      "DECISIONS.puml",
+      ":supersedes",
+    ],
+  },
 ];
 
 // Every skill that stops for the owner's word carries its own short copy of
@@ -676,7 +690,7 @@ test("every skill that stops for the owner tells it as the owner's brief", async
   await withFixture(async (root) => {
     await initProject(root, ["claude"]);
     const read = (skill) => fs.readFile(path.join(root, `.claude/skills/${skill}/SKILL.md`), "utf8");
-    for (const skill of ["sdd-code-survey", "sdd-algorithm-sketch", "sdd-algorithm-lift", "sdd-code-distill", "sdd-backbrief", "sdd-tool-skills", "sdd-deep-research", "sdd-project-init"]) {
+    for (const skill of ["sdd-code-survey", "sdd-algorithm-sketch", "sdd-algorithm-lift", "sdd-code-distill", "sdd-backbrief", "sdd-reconcile", "sdd-tool-skills", "sdd-deep-research", "sdd-project-init"]) {
       const text = await read(skill);
       assert.ok(text.includes(":owner {:brief"), `${skill} carries no copy of the owner's brief`);
       assert.ok(text.includes("«1A, 2B, 3 — as you propose»"), `${skill} does not state the answer form`);

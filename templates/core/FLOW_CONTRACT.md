@@ -166,14 +166,14 @@
 
 ```clojure
 (def flow-document
-  {:home "Flows/<TASK>/FLOW.md standalone, or Flows/<OP>/<MISSION>/FLOW.md under Flows/<OP>/OPERATION.md (def operation); optional ALGO_* or RESEARCH_* documents sit beside FLOW"
+  {:home "Flows/<TASK>/FLOW.md standalone, or Flows/<OP>/<MISSION>/FLOW.md under Flows/<OP>/OPERATION.md (def operation); optional ALGO_*, RESEARCH_* or DECISIONS.puml documents sit beside FLOW"
    :archive "Flows/Archive/<TASK>/ standalone; Flows/Archive/<OP>/<MISSION>/ per finished sub-mission, plus Flows/Archive/<OP>/OPERATION.md when the operation finishes"
    :legacy "Flows/FLOW_<TASK>.md is read as a one-file folder; resume and close discover all shapes"
    :first-write "create immediately after confirmed task statement (research go) before research artifacts"
    :contains #{:raw-request :confirmed-normalized-contract :plan :findings :research-document
                :decisions :disproven :attempted :added :progress :acceptance :resume-context}
    :progress-keys "closed schema (:status :completed :current :remaining :stage :variant :mode :next :next-invocation :blocker :blocked-by :operation :active-mission :resume-context) — enforced by :form/progress-shape"
-   :satellites "BRIEF.md (human shared-understanding board), ALGO_*, and RESEARCH_* stay reference/on-demand — never in global session-start read: always"
+   :satellites "BRIEF.md (human shared-understanding board), DECISIONS.puml (the decisions in force and the knots between them), ALGO_*, and RESEARCH_* stay reference/on-demand — never in global session-start read: always"
    :roles #{:cross-session-memory :change-history :execution-contract}
    :source-precedence [:raw-request :confirmed-contract :later-confirmed-amendments]
    :never #{"replace raw request"

@@ -21,10 +21,11 @@
    :audit-report {:conform "{:verdict #{:pass :reject :pending} :rows :from-code :ambiguous :discovered}"
                   :critic "{:verdict #{:pass :reject} :findings [{:file :matched :why-bad :level}]} — present only when the step ran"}
    :eval-stat "{:at :outcome #{:conform-pass :conform-reject :pass :critic-reject :human-pass :human-reject} :on [:reason ...] :task :id :why} — one-line telemetry event in .sdd-flow/evals.edn, aggregated by sdd-flow stats; :pass is the critic's; :conform-reject always carries :why"
-   :supersedes "optional integer id or vector of ids on a # Decisions entry when a newly confirmed decision replaces an earlier distinct decision's rule — caught and surfaced by sdd-backbrief"
+   :supersedes "optional integer id or vector of ids on a # Decisions entry when a newly confirmed decision replaces an earlier distinct decision's rule — caught and surfaced by sdd-backbrief and sdd-reconcile"
    :brief-board "Flows/<OP>/BRIEF.md or Flows/<TASK>/BRIEF.md — living human-prose shared-understanding board maintained by sdd-backbrief (flat active decisions, <= 8-node maneuver slice, SOP clones vs file:line deviations)"
+   :decision-map "Flows/<OP>/DECISIONS.puml or Flows/<TASK>/DECISIONS.puml — the picture sdd-reconcile draws of the decisions in force: a card's alias is the decision's number in the register, a numbered circle is a knot, the head comments are an index for agents; what was decided stands only in the registers"
    :amendment {:amendment "an :a- keyword" :received-at "the date" :raw-request "verbatim" :normalized "the IR" :confirmed "the owner's word"}
-   :authority "FLOW_CONTRACT.md, sdd-code-critic, sdd-code-review, and sdd-backbrief define the rules; this map is the reading of the keys"})
+   :authority "FLOW_CONTRACT.md, sdd-code-critic, sdd-code-review, sdd-backbrief, and sdd-reconcile define the rules; this map is the reading of the keys"})
 ```
 
 # Algorithm fields

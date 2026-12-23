@@ -59,26 +59,11 @@
 ```
 
 ```clojure
-;; good — SOP clones separated from deviations + exact file:line hotspots for a 5-minute human review
+;; good — what the owner reads: the change first, then what can be skimmed, then the places worth opening
 {:mode :delta
- :plan-vs-actual "Held to Plan Backbrief; added 1 validation guard declared in # Added."
- :sop-clones {:count 6
-              :exemplar "src/Configs/IconTableLoader.ts"
-              :files ["src/Configs/TerrainIconLoader.ts"
-                      "src/Configs/BadgeIconLoader.ts"
-                      "src/Configs/PortraitIconLoader.ts"
-                      "src/Configs/BannerIconLoader.ts"
-                      "src/Configs/CursorIconLoader.ts"
-                      "src/Configs/PinIconLoader.ts"]}
- :deviations-and-added [{:at "src/Configs/AtlasSpriteLoader.ts:44-58"
-                         :kind :deviation
-                         :why "Retains LoadOperation handle in _handle until dispose() because sprites stay referenced by UI views"}
-                        {:at "src/Configs/AtlasSpriteLoader.ts:61"
-                         :kind :added
-                         :why "Throws on null atlas page texture (# Added #1) so broken bundles fail at startup"}]
- :verified {:meters "typecheck + lint clean"
-            :conform "5/5 task items proven (:wired / :exists), 0 undeclared additions"
-            :owner-only ["visual check that atlas icons render in HUD"]}
- :hotspots ["src/Configs/AtlasSpriteLoader.ts:44-63 — handle retention & disposal symmetry"
-            "src/Configs/TerrainIconLoader.ts:18-36 — spot-check 1 canonical SOP clone"]}
+ :told "Icons in the interface no longer vanish when the level changes. The case: the shop is open, the level changes behind it, and the shop keeps its pictures.
+        The work held to the plan. Six loaders repeat the known pattern — read the table, copy the numbers, free the file — and can be skimmed; `src/Configs/IconTableLoader.ts` is the model.
+        One departs from it. The sheet with the pictures cannot be freed after loading, because the pictures on the screen are still cut out of it; `AtlasSpriteLoader` keeps it until the screen closes. Were that release missed, memory would grow with every visit to the shop: `src/Configs/AtlasSpriteLoader.ts:44-58`.
+        Added without being asked: a broken sheet stops the game at the start instead of showing empty squares later, line 61 of the same file.
+        Tools proved the types, the lint and all 5 items of the task. Only your eyes can prove that the icons show up."}
 ```

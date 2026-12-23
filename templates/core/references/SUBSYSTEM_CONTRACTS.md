@@ -155,14 +155,26 @@
 
 ```clojure
 (def backbrief
-  {:is "ADP 6-0 / FM 6-0 shared-understanding discipline across long FLOWs and Operations — pre-code Plan Backbrief (:plan), post-code Execution Delta-Backbrief (:delta), and mid-operation decision-contradiction sync (:sync)"
+  {:is "ADP 6-0 / FM 6-0 shared-understanding discipline across long FLOWs and Operations — code told to an owner who has not opened it (:explain), pre-code Plan Backbrief (:plan), post-code Execution Delta-Backbrief (:delta), and mid-operation decision-contradiction sync (:sync)"
    :skill "sdd-backbrief — also reachable as /sdd-backbrief"
-   :modes #{:plan :delta :sync}
+   :modes #{:explain :plan :delta :sync}
    :board "Flows/<OP>/BRIEF.md for an Operation or Flows/<TASK>/BRIEF.md for a standalone FLOW — overwritten as a scannable <= 90-second human Markdown snapshot (flat active-decisions table with :supersedes, <= 8-node single-axis maneuver slice, SOP clones vs file:line deviations and hotspots); zero Clojure EDN"
    :runs-in "the current session"
    :never #{"whole-state diagrams over 8 nodes or mixing DI wiring with runtime flow"
             "bare decision numbers without restating the active rule in plain words"
             "black-box multi-file review hand-offs that hide SOP deviations"}})
+```
+
+```clojure
+(def reconcile
+  {:is "the owner's decisions made to fit each other: the whole chain of a FLOW or an Operation is read in the order it was taken, and the places where decisions that are right one by one give together what nobody chose are proven on real numbers and untied the lightest way"
+   :why "decisions are taken one at a time, days apart; without one picture the owner meets the clash in the code or in the product"
+   :skill "sdd-reconcile — also reachable as /sdd-reconcile"
+   :document "DECISIONS.puml beside OPERATION.md or FLOW.md, or the notation of the project's schemes — the decisions in force as cards, the knots between them, a page for each knot; the registers stay the only source of what was decided"
+   :runs-in "one fresh subagent for the reading and the map; the current session tells the owner and writes the answers down"
+   :never #{"a decision of the owner changed without the owner's word"
+            "a knot no case with real numbers shows"
+            "a new part of the product where a decision could be let go"}})
 ```
 
 # Promote
