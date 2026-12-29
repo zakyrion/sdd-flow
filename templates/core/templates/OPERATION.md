@@ -1,7 +1,9 @@
 # Operation
 
 ```clojure
+;; rewritten whole by sdd-restate before the next sub-mission opens
 {:operation :operation-id
+ :was ^:optional [{:at "YYYY-MM-DD" :task "the operation before this turn, in a sentence" :turned-by "what changed it" :fell-off "what no longer holds"}]
  :why "broader intent shared across all sub-missions"
  :where ?
  :off-limits ?

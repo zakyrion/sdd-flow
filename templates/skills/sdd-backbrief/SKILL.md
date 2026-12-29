@@ -69,7 +69,7 @@ description: Tell the owner how code works and what was done in it, as to a read
    :for "human eyes — plain Markdown prose, flat Markdown tables, and one small Mermaid (or project-standard) maneuver slice diagram; zero Clojure EDN fences"
    :snapshot-law "overwrite BRIEF.md as a current <= 90-second snapshot on every run — never append chronological logs or let it grow into a diary"
    :frontmatter "where the project adapter's # Shape requires frontmatter on task-folder files, mark BRIEF.md as a reference satellite while active (never session-start read: always) and archive when the FLOW or Operation archives"
-   :sections ["1. What we are doing and why — 2-3 plain sentences linking :why to the active :goal and mission progress"
+   :sections ["1. What we are doing and why — the task as last written anew (sdd-restate), 2-3 plain sentences linking :why to the active :goal and mission progress"
               "2. Rules in force — flat table (Topic | Rule | Why | Source / Supersedes) in plain words, zero bare ids"
               "3. How it works — the path of one case, <= 8 nodes on a single axis, only this mission's part; a node says the job, the code name stands under it"
               "4. Where to look — what repeats a known pattern and can be skimmed, what departs from it and why (file:line), # Added, and risks"]})

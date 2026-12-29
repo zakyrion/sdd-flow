@@ -9,8 +9,10 @@
 # Confirmed contract
 
 ```clojure
+;; written before the research, then rewritten whole by sdd-restate when the questions are over — in words, never by decision numbers
 {:task :task-id
  :operation ^:optional ?
+ :was ^:optional [{:at "YYYY-MM-DD" :task "the task before this turn, in a sentence" :turned-by "what changed it" :fell-off "what no longer holds"}]
  :why "broader intent this local task serves"
  :goal "single local capability"
  :when ^:optional ?

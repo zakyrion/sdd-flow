@@ -13,9 +13,10 @@
                       :code-review "templates/skills/sdd-code-review/SKILL.md"
                       :tool-skills "templates/skills/sdd-tool-skills/SKILL.md"
                       :backbrief "templates/skills/sdd-backbrief/SKILL.md"
-                      :reconcile "templates/skills/sdd-reconcile/SKILL.md"}
+                      :reconcile "templates/skills/sdd-reconcile/SKILL.md"
+                      :restate "templates/skills/sdd-restate/SKILL.md"}
    :entry-point :lifecycle ;; the other skills are reached through it, or called by name
-   :handoff "the lifecycle skill asks permission before switching the research, the sketch or the lift skill on; the survey is the research's own first leg; sdd-project-init is manual-only (disable-model-invocation: true) and never auto-triggered"
+   :handoff "the lifecycle skill asks permission before switching the research, the sketch or the lift skill on; the survey is the research's own first leg and the restatement its last, both run without asking; sdd-project-init is manual-only (disable-model-invocation: true) and never auto-triggered"
    :project-core ".sdd-flow/"
    :startup-read [".sdd-flow/references/CLOJURE_NOTATION.md"]
    :then (when (project-adapter-present? ".sdd-flow/project.md")
@@ -76,7 +77,8 @@
                         ".agents/skills/sdd-code-review/SKILL.md"
                         ".agents/skills/sdd-tool-skills/SKILL.md"
                         ".agents/skills/sdd-backbrief/SKILL.md"
-                        ".agents/skills/sdd-reconcile/SKILL.md"}}
+                        ".agents/skills/sdd-reconcile/SKILL.md"
+                        ".agents/skills/sdd-restate/SKILL.md"}}
  :rules "AGENTS.md and .agents/rules/*.md load automatically into <user_rules> by directory hierarchy — do not re-read AGENTS.md from disk when already injected"
  :hooks ".agents/hooks.json — project-owned lifecycle hooks (e.g. PreToolUse)"
  :invocation {:implicit "progressive-disclosure skill activation from name and description"
@@ -99,7 +101,8 @@
           ".claude/skills/sdd-code-review/SKILL.md"
           ".claude/skills/sdd-tool-skills/SKILL.md"
           ".claude/skills/sdd-backbrief/SKILL.md"
-          ".claude/skills/sdd-reconcile/SKILL.md"}
+          ".claude/skills/sdd-reconcile/SKILL.md"
+          ".claude/skills/sdd-restate/SKILL.md"}
  :commands #{".claude/commands/sdd-flow/start.md"
              ".claude/commands/sdd-flow/resume.md"
              ".claude/commands/sdd-flow/close.md"
@@ -115,13 +118,14 @@
              ".claude/commands/sdd-review.md"
              ".claude/commands/sdd-tools.md"
              ".claude/commands/sdd-backbrief.md"
-             ".claude/commands/sdd-reconcile.md"}
+             ".claude/commands/sdd-reconcile.md"
+             ".claude/commands/sdd-restate.md"}
  :invocation {:implicit "skill auto-invocation by description"
               :explicit #{"/sdd-flow:start" "/sdd-flow:resume" "/sdd-flow:close"
                           "/sdd-flow:promote" "/sdd-research" "/sdd-project-init"
                           "/sdd-sketch" "/sdd-lift" "/sdd-survey" "/sdd-sources"
                           "/sdd-critic" "/sdd-distill" "/sdd-review" "/sdd-tools"
-                          "/sdd-backbrief" "/sdd-reconcile"}}
+                          "/sdd-backbrief" "/sdd-reconcile" "/sdd-restate"}}
  :choice-dialog "AskUserQuestion — one to four questions per call, two to four options each, a free «Other» added by the harness; the letter and the rating in each option's label"
  :narrowed (when (adapter-declares? :exclusive)
              (:then (drop-implicit-invocation!)

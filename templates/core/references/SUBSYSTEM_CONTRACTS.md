@@ -177,6 +177,20 @@
             "a new part of the product where a decision could be let go"}})
 ```
 
+```clojure
+(def restate
+  {:is "the end of a round of questions: the task written anew — was and became — from the request, the code that was read, new facts, answers and ideas"
+   :why "answers change what a task is; an agent that keeps the first wording hangs them on it and builds the old task with additions"
+   :skill "sdd-restate — also reachable as /sdd-restate"
+   :by {:lifecycle "by itself, every time the questions are over and no plan is written yet"
+        :owner "at will, as many turns in a row as they like, with a FLOW or without one"}
+   :document "# Confirmed contract or # Operation rewritten whole, with one :was line per turn — then the contract alone is the task for plan, code and audit"
+   :runs-in "the current session"
+   :never #{"the old text with the answers added to it"
+            "an answer that fell off without being named"
+            "the agent's own idea shown as the owner's"}})
+```
+
 # Promote
 
 ```clojure

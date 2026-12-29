@@ -682,6 +682,22 @@ const ALGORITHM_SKILLS = [
       ":supersedes",
     ],
   },
+  {
+    skill: "sdd-restate",
+    command: "sdd-restate",
+    markers: [
+      "name: sdd-restate",
+      "# Turn",
+      "# Statement",
+      "# Tell",
+      "# Write",
+      "(def turn",
+      "(def think",
+      "(def statement",
+      "(def write",
+      ":fell-off",
+    ],
+  },
 ];
 
 // Every skill that stops for the owner's word carries its own short copy of
@@ -690,12 +706,41 @@ test("every skill that stops for the owner tells it as the owner's brief", async
   await withFixture(async (root) => {
     await initProject(root, ["claude"]);
     const read = (skill) => fs.readFile(path.join(root, `.claude/skills/${skill}/SKILL.md`), "utf8");
-    for (const skill of ["sdd-code-survey", "sdd-algorithm-sketch", "sdd-algorithm-lift", "sdd-code-distill", "sdd-backbrief", "sdd-reconcile", "sdd-tool-skills", "sdd-deep-research", "sdd-project-init"]) {
+    for (const skill of ["sdd-code-survey", "sdd-algorithm-sketch", "sdd-algorithm-lift", "sdd-code-distill", "sdd-backbrief", "sdd-reconcile", "sdd-restate", "sdd-tool-skills", "sdd-deep-research", "sdd-project-init"]) {
       const text = await read(skill);
       assert.ok(text.includes(":owner {:brief"), `${skill} carries no copy of the owner's brief`);
       assert.ok(text.includes("«1A, 2B, 3 — as you propose»"), `${skill} does not state the answer form`);
     }
     assert.ok((await read("sdd-clojure-flow")).includes("(def owner-brief)"));
+  });
+});
+
+// A step the lifecycle leaves to the owner is a step that never runs: the task
+// is written anew by the lifecycle itself, and everything after reads the result.
+test("the task is written anew between the last answer and the plan, and the audit reads the new one", async () => {
+  await withFixture(async (root) => {
+    await initProject(root, ["claude"]);
+    const read = (file) => fs.readFile(path.join(root, file), "utf8");
+    const inOrder = (text, marks, where) => {
+      const places = marks.map((mark) => text.indexOf(mark));
+      places.forEach((place, i) => assert.ok(place >= 0, `${where} missing ${marks[i]}`));
+      assert.deepEqual([...places].sort((a, b) => a - b), places, `${where} keeps the order ${marks.join(" ")}`);
+    };
+
+    const lifecycle = await read(".claude/skills/sdd-clojure-flow/SKILL.md");
+    inOrder(lifecycle, ["{:research-go", ":restate {", "run by the lifecycle itself", ":implementation-go {:requires #{:restated-task"], "the lifecycle");
+
+    const contract = await read(".sdd-flow/FLOW_CONTRACT.md");
+    inOrder(contract, ["(def research-passes\n", "(def restated-task\n", "(def plan\n", ":requires #{:restated-task :plan"], "the contract");
+    assert.ok(contract.includes(":source-precedence [:contract-as-last-restated"), "the first wording must not outrank the new one");
+
+    for (const template of ["FLOW", "OPERATION"]) {
+      assert.ok((await read(`.sdd-flow/templates/${template}.md`)).includes(":was ^:optional"), `${template}.md has no place for the turns`);
+    }
+
+    const critic = await read(".claude/skills/sdd-code-critic/SKILL.md");
+    assert.ok(critic.includes("a contract that carries :was"), "the audit must take a restated contract alone");
+    assert.ok(critic.includes("only when the contract carries no :was"), "an answer that fell off must not come back as a missing item");
   });
 });
 

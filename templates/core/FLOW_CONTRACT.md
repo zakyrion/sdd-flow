@@ -137,7 +137,7 @@
   {:authorizes "only actions required by :result of the current confirmed task map"
    :kind-bound "a go inherits the confirmed deliverable kind — answer/plan never opens mutation"
    :research-go "opens research and planning, never implementation"
-   :implementation-go "requires a new implementation task map and a fresh go"
+   :implementation-go "requires the task written anew, its plan (def restated-task) and a fresh go"
    :expires (or (result-reached?)
                 (scope-materially-changed?))
    :revoked-by (or (user-question?)
@@ -154,7 +154,7 @@
    :findings-gate {:when "the first research pass is done"
                    :present "findings and pointed questions told as an owner's brief (def owner-brief) — never a plan yet"
                    :then "stop and wait"}
-   :after-research {:requires "plan told as an owner's brief; implementation map written into the FLOW"
+   :after-research {:requires "the task written anew and its plan, told together as one owner's brief (def restated-task)"
                     :then "stop and wait for fresh go"}
    :questions {:priority :higher-than-speed
                :batch "all known open decisions in one pass"
@@ -175,7 +175,7 @@
    :progress-keys "closed schema (:status :completed :current :remaining :stage :variant :mode :next :next-invocation :blocker :blocked-by :operation :active-mission :resume-context) — enforced by :form/progress-shape"
    :satellites "BRIEF.md (human shared-understanding board), DECISIONS.puml (the decisions in force and the knots between them), ALGO_*, and RESEARCH_* stay reference/on-demand — never in global session-start read: always"
    :roles #{:cross-session-memory :change-history :execution-contract}
-   :source-precedence [:raw-request :confirmed-contract :later-confirmed-amendments]
+   :source-precedence [:contract-as-last-restated :later-confirmed-amendments :raw-request]
    :never #{"replace raw request"
             "silently rewrite a confirmed decision"
             "grow # Progress into a per-item diary"
@@ -196,7 +196,7 @@
    :sub-mission-close (-> "verify every # Acceptance meter of the sub-mission"
                           "promote cross-mission invariants into # Standing decided of OPERATION.md by topic (updating superseded rules in place, never leaving bare archived decision numbers)"
                           "move Flows/<OP>/<MISSION>/ whole to Flows/Archive/<OP>/<MISSION>/"
-                          "mark :done in # Missions and open the next :pending sub-mission (or close OPERATION.md)")
+                          "mark :done in # Missions; write # Operation anew (def restated-task) and open the next :pending sub-mission, or close OPERATION.md")
    :operation-close "when every # Missions entry is :done or :dropped, set # Progress :status :complete and move OPERATION.md to Flows/Archive/<OP>/OPERATION.md"
    :never #{"more than one :active sub-mission at once"
             "keeping finished sub-missions or satellite docs in active session-start"
@@ -333,7 +333,7 @@
    :gate "findings gate — no plan written before user sees findings and answers"
    :pass-2 {:opened-by "user answers"
             :collapses "when answers open nothing — planning starts immediately"}
-   :to-plan "only when user agrees with pass-2 findings"
+   :to-plan "only when user agrees with pass-2 findings, and through (def restated-task)"
    :binds "every research phase at every depth"
    :why "prevents planning before the user can correct the framing"})
 ```
@@ -367,13 +367,23 @@
 ```
 
 ```clojure
+(def restated-task
+  {:is "the task written anew when the questions of a round are over — was and became"
+   :from "the request, the code that was read, new facts, answers, ideas, what failed"
+   :skill "sdd-restate — the lifecycle runs it by itself every time before a plan; the owner turns the cycle again at will"
+   :written "# Confirmed contract rewritten whole, in words, with :was — from here on it alone is the task for plan, code and audit"
+   :later "an answer given afterwards goes into the contract in words too; one that changes :goal opens a new turn"
+   :skipped-only "nothing was asked and the search brought nothing new — say so in a line"})
+```
+
+```clojure
 (def plan
-  {:input #{:confirmed-task :research-findings}
+  {:input #{:restated-task :research-findings}
    :contains #{:scope :decisions :ordered-steps :risks :acceptance}
    :questions "consolidate unresolved decisions"
    :record "write plan and open decisions into active FLOW"
    :backbrief "on Operation sub-missions or multi-file (> 2 files) / cross-boundary changes, run sdd-backbrief :plan (conflict check, SOP vs deviations, <= 8-node slice, BRIEF.md) before implementation go"
-   :result "new implementation task map"
+   :result "ordered steps of the restated task"
    :then "wait for fresh implementation go"})
 ```
 
@@ -381,17 +391,18 @@
 
 ```clojure
 (def execute
-  {:requires #{:confirmed-implementation-map :fresh-go :active-flow}
+  {:requires #{:restated-task :plan :fresh-go :active-flow}
    :order (-> "smallest safe change following (def code-writing)"
               "proportional verification"
               "acceptance meters, then the audit eval asks for — conformance, critic"
               "diagnostic reread"
               "FLOW close")
-   :scope "only the confirmed map"
-   :emergent "a choice absent from the confirmed map is a late-discovered ? (def emergent-decision)"
+   :scope "only the restated task and its plan"
+   :emergent "a choice absent from them is a late-discovered ? (def emergent-decision)"
    :when (scope-materially-changes?)
    :then (:then (record-change!)
                 (stop!)
+                (restate-the-task!)
                 (request-new-confirmation!))})
 
 ```

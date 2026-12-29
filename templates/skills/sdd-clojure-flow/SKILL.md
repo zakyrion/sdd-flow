@@ -159,10 +159,15 @@ description: Normalize prose or Clojure engineering requests into canonical Cloj
                :outbound-gate "a web search or another repository is named and confirmed first; documentation and context7 are open"
                :record "research findings and the plan live in the active FLOW (or OPERATION.md), each finding carrying :verified-by and :at"
                :never "implementation"}
- :implementation-go {:requires #{:new-implementation-map :fresh-go :active-flow}
+ :restate {:when "the questions of the round are over and no plan is written yet — every time, run by the lifecycle itself, no permission asked"
+           :skill "sdd-restate — was and became: the task written anew from the request, the code that was read, the facts, the answers and the ideas; also /sdd-restate, when the owner wants to turn the cycle again and think"
+           :stop "told in one message with the plan — the owner says go, or asks for one more turn"
+           :skipped-only "nothing was asked and the search brought nothing new — say so in a line"}
+ :implementation-go {:requires #{:restated-task :plan :fresh-go :active-flow}
                      :then (execute-confirmed-scope!)}
  :scope-change (:then (record-amendment!)
                       (stop!)
+                      (restate-the-task!)
                       (request-fresh-go!))
  :done {:requires #{:result :acceptance :diagnostic}
         :then (cond

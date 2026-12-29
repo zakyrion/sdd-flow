@@ -181,5 +181,5 @@ endlegend
 ```clojure
 {:owner {:brief "one screen of prose in the owner's language, for a reader who knows the product and has not opened the code: the map first, then one block — how it works now, how its decisions came, what they give together — then its questions, at most 300 words in one message; things are called what the owner calls them, a decision is said in words, never by its number"
          :questions "numbered by the register, ways out lettered and rated, each with its result in numbers, one marked the simplest; the owner answers «1A, 2B, 3 — as you propose», through the harness's choice dialog where it offers one"
-         :after "each answer goes into the register as a decision, with :supersedes where it replaces one; then the map is redrawn"}}
+         :after "each answer goes into the register as a decision, with :supersedes where it replaces one; then the map is redrawn, and a turn of sdd-restate writes the task these decisions now make"}}
 ```

@@ -24,8 +24,9 @@
    :supersedes "optional integer id or vector of ids on a # Decisions entry when a newly confirmed decision replaces an earlier distinct decision's rule — caught and surfaced by sdd-backbrief and sdd-reconcile"
    :brief-board "Flows/<OP>/BRIEF.md or Flows/<TASK>/BRIEF.md — living human-prose shared-understanding board maintained by sdd-backbrief (flat active decisions, <= 8-node maneuver slice, SOP clones vs file:line deviations)"
    :decision-map "Flows/<OP>/DECISIONS.puml or Flows/<TASK>/DECISIONS.puml — the picture sdd-reconcile draws of the decisions in force: a card's alias is the decision's number in the register, a numbered circle is a knot, the head comments are an index for agents; what was decided stands only in the registers"
+   :was "[{:at :task :turned-by :fell-off}] on a contract or an operation — one line per turn of sdd-restate, the oldest first; where it stands the contract is the whole task, and # Request, # Decisions and # Amendments are its history"
    :amendment {:amendment "an :a- keyword" :received-at "the date" :raw-request "verbatim" :normalized "the IR" :confirmed "the owner's word"}
-   :authority "FLOW_CONTRACT.md, sdd-code-critic, sdd-code-review, sdd-backbrief, and sdd-reconcile define the rules; this map is the reading of the keys"})
+   :authority "FLOW_CONTRACT.md, sdd-code-critic, sdd-code-review, sdd-backbrief, sdd-reconcile, and sdd-restate define the rules; this map is the reading of the keys"})
 ```
 
 # Algorithm fields

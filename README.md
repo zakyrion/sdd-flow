@@ -18,6 +18,7 @@ Anyone who works with coding agents keeps hitting the same failure modes:
 - **The agent forgets.** Close the session, and tomorrow's agent re-derives (or contradicts) yesterday's decisions.
 - **The agent walks in circles.** On a long R&D task it re-proposes the approach that already failed last week — as a fresh idea.
 - **Your own decisions stop fitting each other.** Each was right on the day it was taken; together they give something nobody chose — and you meet it in the code, or in the product.
+- **The agent builds the task you started with.** Fifty answers later you both mean something else — and it still works from the first wording, with your answers hung on it.
 - **The agent answers from vibes.** Ask about a genuine trade-off — terrain generation, netcode synchronization, service topology — and get a confident summary of its own training data, or the first article it found, handed over as the answer.
 - **The agent writes the code before the algorithm exists.** Ask for a system with a real algorithm inside — it produces thirteen methods where you would have written six, names nothing in the words of the task, and the only design document is the diff.
 
@@ -26,7 +27,7 @@ Anyone who works with coding agents keeps hitting the same failure modes:
 1. **Normalization (5W hybrid + positive exemplars).** Every request becomes an explicit task map that separates broader intent (`:why` — *in order to…*) from the single local objective (`:goal`), optional runtime triggers (`:when`), and owner-selected positive exemplars (`:exemplars` — `:patterns`, `:templates`, or specific `:live-code` files during migrations). Anything unknown becomes a literal `?` — and a `?` must be *asked about*, never guessed.
    - **The audit (`/sdd-critic`).** One fresh subagent reads the diff once and answers twice. *Conformance:* is everything you asked for in the code, and nothing you did not — every row with its place and the tool call that proved it (the cheapest call that guarantees the answer: the diff, a grep, one exact query such as Roslyn, a test; unprovable rows come to you); an addition its author declared comes to you, an undeclared one is rejected. *Critic:* only then, is it good code — against the 5W OPORD and your own past rejections in `.sdd-flow/rejections.md`. Five rejections of one kind are distilled (`/sdd-distill`): a positive rule the author reads where your project keeps its patterns — in the framework's form or freely, your choice — and a short ban for the critic, tried against the originals before it replaces them. Generators see only clean positive exemplars. `sdd-flow eval on|conform|off` runs both, conformance alone, or neither.
 2. **Deliverable kinds.** Your words classify every request as *answer*, *plan*, or *mutation* — and the agent may never escalate the kind on its own. A question's deliverable is the answer itself, not the change it hints at.
-3. **Two gates and a checkpoint.** A *research go* lets the agent read code and write a plan — nothing else. A separate *implementation go*, given on a written plan, is required before any change. Between them, research runs in two passes: the agent comes back with findings and the questions they opened *before* any plan is written.
+3. **Two gates and a checkpoint.** A *research go* lets the agent read code and write a plan — nothing else. A separate *implementation go*, given on a written plan, is required before any change. Between them, research runs in two passes: the agent comes back with findings and the questions they opened *before* any plan is written. When the questions are over, the task is written anew — *was* and *became* — from your first request, the code that was read, new facts, your answers and the ideas on both sides. You see the two side by side together with the plan, and from then on plan, code and audit start from the new one. The same cycle is a skill of its own, `/sdd-restate`: turn it as many times as you like, just to think.
 4. **A persistent FLOW.** Every task lives in its own folder, `Flows/<TASK>/FLOW.md`: raw request, confirmed contract, research findings, plan, decisions, disproven hypotheses, attempted-and-dropped approaches, progress, acceptance checks. Any future session resumes from that file instead of from memory.
 5. **Nothing is recorded without its ground.** Every finding and every decision carries a dated `:verified-by` line saying how it was established — ran it and watched, read the source, the documentation says so, or nothing but a hunch. On the second pass a guess no longer reads like a measurement.
 6. **Options come rated.** Whenever the agent offers you a choice, each option carries a confidence number: how likely *it* is the right decision. Evidence quality is a separate axis, and the two are never collapsed into one figure.
@@ -55,7 +56,7 @@ Before doing anything, the agent shows you the normalized contract:
 
 Reading it is easy: `:key value` pairs are facts ("its goal is…"), bare symbols like `RetryExhaustedNotice` are literal code anchors, quoted strings are plain prose, and `?` marks a hole the agent is *not allowed* to fill on its own.
 
-Open questions come back to you in one batch — and if the discussion runs over several rounds, the agent keeps asking the pointed follow-ups rather than guessing; "enough" ends the questions and starts the work. You answer and say **go** — the agent researches the codebase, looks for how the same problem is already solved outside your project, and comes back with its findings and the sharper questions they opened. Only after you answer those does it write the plan into Flows/ADD_RETRY_EXHAUSTED_NOTICE/FLOW.md and stop. Reaching outside is itself gated: a web search or another repository is named and confirmed before it happens, while documentation lookups stay open. Only a second, fresh **go** on that written plan opens implementation. When the acceptance checks pass, the task folder is archived to `Flows/Archive/` — a permanent, greppable history of what was decided and why.
+Open questions come back to you in one batch — and if the discussion runs over several rounds, the agent keeps asking the pointed follow-ups rather than guessing; "enough" ends the questions and starts the work. You answer and say **go** — the agent researches the codebase, looks for how the same problem is already solved outside your project, and comes back with its findings and the sharper questions they opened. Only after you answer those does it write the task anew — what it was, what it became, what fell off — put the plan beside it in Flows/ADD_RETRY_EXHAUSTED_NOTICE/FLOW.md, and stop; ask for one more turn if you want to think it over. Reaching outside is itself gated: a web search or another repository is named and confirmed before it happens, while documentation lookups stay open. Only a second, fresh **go** on that written plan opens implementation. When the acceptance checks pass, the task folder is archived to `Flows/Archive/` — a permanent, greppable history of what was decided and why.
 
 ## Install
 
@@ -85,7 +86,7 @@ That promise belongs to the CLI. Writing into a document your project owns is a 
 
 ## Using it with Claude Code
 
-With `--tools claude`, your project gets twelve skills and sixteen slash commands:
+With `--tools claude`, your project gets thirteen skills and seventeen slash commands:
 
 | Command | What it does |
 | --- | --- |
@@ -101,6 +102,7 @@ With `--tools claude`, your project gets twelve skills and sixteen slash command
 | `/sdd-distill [class]` | Distill repeated rejections of one kind into a linter, a positive rule for the author, and a short back-tested ban for the critic. |
 | `/sdd-backbrief [explain\|plan\|delta\|sync]` | Walk you through code you have not opened (`explain`), or build and refresh FM 6-0 / ADP 6-0 shared understanding (`BRIEF.md`): pre-code Plan Backbrief, post-code SOP-vs-deviations review map, or decision-conflict sync. |
 | `/sdd-reconcile [operation, task or block]` | Make your own decisions fit each other: one picture of those in force (`DECISIONS.puml`), the knots between them proven on real numbers, and questions sorted by who decides. |
+| `/sdd-restate [task, operation or idea]` | Write the task anew from everything learned — *was* and *became* — and turn the cycle again as often as you like. The lifecycle runs it by itself once the questions are over. |
 | `/sdd-review <change>` | Check a change by running the project's meters and checks against every acceptance row. |
 | `/sdd-sketch <what it is about>` | Work out a small algorithm as one Clojure document, in this session; when you agree to it, ask what happens next. |
 | `/sdd-lift [bound\|clean] <what to lift>` | Lift the algorithm out of existing code into a Clojure document a person can read — with a code map beside it, or without. |
@@ -110,7 +112,7 @@ The workflow skills trigger implicitly on normal conversation — except `sdd-pr
 
 ## Using it with Antigravity
 
-With `--tools claude,antigravity`, `sdd-flow` writes `.agents/skills.json` pointing to `.claude/skills`, so Antigravity discovers all twelve framework skills — plus any project skills in `.claude/skills` — without duplicating files. With `--tools antigravity` alone, the twelve `SKILL.md` files are installed directly into `.agents/skills/`.
+With `--tools claude,antigravity`, `sdd-flow` writes `.agents/skills.json` pointing to `.claude/skills`, so Antigravity discovers all thirteen framework skills — plus any project skills in `.claude/skills` — without duplicating files. With `--tools antigravity` alone, the thirteen `SKILL.md` files are installed directly into `.agents/skills/`.
 
 - **Progressive disclosure**: Antigravity loads only skill names and descriptions at startup and reads a skill's body on demand.
 - **Choice dialog**: Every gate uses Antigravity's native `ask_question` dialog with numbered questions and rated options.
@@ -145,10 +147,11 @@ your-project/
 │   ├── skills/sdd-code-{survey,critic,distill,review}/SKILL.md
 │   ├── skills/sdd-backbrief/SKILL.md
 │   ├── skills/sdd-reconcile/SKILL.md
+│   ├── skills/sdd-restate/SKILL.md
 │   ├── skills/sdd-tool-skills/SKILL.md
 │   ├── skills/tool-<question>/SKILL.md  #   YOUR generated tool skills (yours; unmanaged)
 │   ├── commands/sdd-flow/{start,resume,close,promote}.md
-│   ├── commands/sdd-{research,sources,survey,tools,sketch,critic,distill,backbrief,reconcile,review,lift}.md
+│   ├── commands/sdd-{research,sources,survey,tools,sketch,critic,distill,backbrief,reconcile,restate,review,lift}.md
 │   └── commands/sdd-project-init.md
 ├── .agents/                        # with --tools antigravity
 │   ├── skills.json                 #   paired with claude: points at .claude/skills (zero duplication)
