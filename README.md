@@ -4,44 +4,66 @@
 [![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
 [![Node >= 20](https://img.shields.io/badge/node-%3E%3D20-brightgreen)](package.json)
 
-**Spec-Driven Development for AI coding agents.** `sdd-flow` installs a workflow into your project that makes agents like **Claude Code** and **Antigravity** treat every engineering request as a contract: normalize the request into an explicit spec, ask about everything that is unclear, wait for your explicit *go*, research before planning, plan before touching a single file — and record all of it in a persistent FLOW document that survives across sessions.
+**A workflow for AI coding agents that makes them agree on the task before they write the code.**
 
-> **You don't need to know Clojure.** The workflow writes specs in a tiny instruction notation that borrows Clojure's *syntax* because it is compact and unambiguous — nothing is ever executed, there is no language to install, and the agent both writes and reads it for you. You always answer in plain prose if you want to.
+`sdd-flow` installs a set of rules and skills into your project. With them, an agent such as **Claude Code** or **Antigravity** stops treating a request as a cue to start editing. It writes the request down as an explicit contract, asks about what is unclear, waits for your *go*, reads the code before it plans, plans before it changes a file, and keeps all of it in a document the next session can pick up.
 
-## Why
+There is no service and no account. It is Markdown files in your repository and a small CLI with no dependencies that installs and checks them. The CLI never touches the network.
 
-Anyone who works with coding agents keeps hitting the same failure modes:
+> **You don't need to know Clojure.** Task documents use a tiny notation that borrows Clojure's *syntax* because it is compact and unambiguous. Nothing is executed and there is no language to install. The agent writes and reads it; you answer in plain prose.
 
-- **The agent runs ahead.** You describe a problem — it starts editing files.
-- **The agent invents scope.** Unclear points get silently "resolved" instead of asked.
-- **The agent answers a question with a project.** Ask *how it should be done* — get a migration roadmap, or the migration itself.
-- **The agent forgets.** Close the session, and tomorrow's agent re-derives (or contradicts) yesterday's decisions.
-- **The agent walks in circles.** On a long R&D task it re-proposes the approach that already failed last week — as a fresh idea.
-- **Your own decisions stop fitting each other.** Each was right on the day it was taken; together they give something nobody chose — and you meet it in the code, or in the product.
-- **The agent builds the task you started with.** Fifty answers later you both mean something else — and it still works from the first wording, with your answers hung on it.
-- **The agent answers from vibes.** Ask about a genuine trade-off — terrain generation, netcode synchronization, service topology — and get a confident summary of its own training data, or the first article it found, handed over as the answer.
-- **The agent writes the code before the algorithm exists.** Ask for a system with a real algorithm inside — it produces thirteen methods where you would have written six, names nothing in the words of the task, and the only design document is the diff.
+## Is it for you
 
-`sdd-flow` counters all of them with structure:
+It pays when:
 
-1. **Normalization (5W hybrid + positive exemplars).** Every request becomes an explicit task map that separates broader intent (`:why` — *in order to…*) from the single local objective (`:goal`), optional runtime triggers (`:when`), and owner-selected positive exemplars (`:exemplars` — `:patterns`, `:templates`, or specific `:live-code` files during migrations). Anything unknown becomes a literal `?` — and a `?` must be *asked about*, never guessed.
-   - **The audit (`/sdd-critic`).** One fresh subagent reads the diff once and answers twice. *Conformance:* is everything you asked for in the code, and nothing you did not — every row with its place and the tool call that proved it (the cheapest call that guarantees the answer: the diff, a grep, one exact query such as Roslyn, a test; unprovable rows come to you); an addition its author declared comes to you, an undeclared one is rejected. *Critic:* only then, is it good code — against the 5W OPORD and your own past rejections in `.sdd-flow/rejections.md`. Five rejections of one kind are distilled (`/sdd-distill`): a positive rule the author reads where your project keeps its patterns — in the framework's form or freely, your choice — and a short ban for the critic, tried against the originals before it replaces them. Generators see only clean positive exemplars. `sdd-flow eval on|conform|off` runs both, conformance alone, or neither.
-2. **Deliverable kinds.** Your words classify every request as *answer*, *plan*, or *mutation* — and the agent may never escalate the kind on its own. A question's deliverable is the answer itself, not the change it hints at.
-3. **Two gates and a checkpoint.** A *research go* lets the agent read code and write a plan — nothing else. A separate *implementation go*, given on a written plan, is required before any change. Between them, research runs in two passes: the agent comes back with findings and the questions they opened *before* any plan is written. When the questions are over, the task is issued anew — *was* and *became* — in the same contract it was first set in, every key consolidated from your first request, the code that was read, new facts, your answers and the ideas on both sides: the first guess of where the work lies becomes a map of the code after the task, the patterns and schemes to lean on are named, and your answers are part of the task itself instead of a list beside it. You see the two side by side together with the plan, and from then on plan, code and audit start from the new one alone. The same cycle is a skill of its own, `/sdd-restate`: turn it as many times as you like, just to think.
-4. **A persistent FLOW.** Every task lives in its own folder, `Flows/<TASK>/FLOW.md`: raw request, confirmed contract, research findings, plan, decisions, disproven hypotheses, attempted-and-dropped approaches, progress, acceptance checks. Any future session resumes from that file instead of from memory.
-5. **Nothing is recorded without its ground.** Every finding and every decision carries a dated `:verified-by` line saying how it was established — ran it and watched, read the source, the documentation says so, or nothing but a hunch. On the second pass a guess no longer reads like a measurement.
-6. **Options come rated.** Whenever the agent offers you a choice, each option carries a confidence number: how likely *it* is the right decision. Evidence quality is a separate axis, and the two are never collapsed into one figure.
-7. **You read the chat, not the files.** Every stop that waits for your word is one screen of prose — what will change for whoever uses the product, what will change in the code in plain words, and what the agent is not sure of — followed by numbered questions with lettered, rated options. You answer `1A, 2B, 3 — as you propose`, or through your harness's own choice dialog where it has one. The numbers run through the whole task and are the ids of the decision register, so `3A` means the same thing a week later; a question already answered comes back only as *"in question 3 you chose A — now Y is known; keep A?"*. After every answer the agent reads the register back from the file and tells you in one line what it now says. The files are for the agents.
-8. **Deep research when there is no fast answer.** For questions that only have trade-offs, a second skill runs a source-verified pass: real sources first, the agent's own knowledge last, and a trade-off map instead of a manufactured recommendation.
-9. **Work too big for one task is split, not staged — with shared understanding maintained.** When the intent needs several different kinds of work, the agent proposes an *operation*: a list of sub-missions with one goal each, at most one active at a time, each with its own FLOW, plus one living human-readable board (`BRIEF.md`) kept current via FM 6-0 / ADP 6-0 backbriefs (`/sdd-backbrief`: the rules in force in plain words, a `<= 8`-node maneuver slice diagram, and SOP-clones vs `file:line` deviations triage before and after code). When the decisions pile up, `/sdd-restate reconcile` has a fresh subagent read the whole chain of them, draw those in force as one picture (`DECISIONS.puml`) and show the *knots* — places where decisions that are right one by one give together what nobody chose. Each knot is proven on your project's real numbers and comes with ways out and what each would change; what is not yours to decide becomes one message for whoever decides it.
+- you hand an agent tasks that take more than a few minutes, and what comes back has surprised you;
+- the work runs over several sessions or days, and yesterday's decisions keep getting lost;
+- you have to judge code you did not write.
 
-## What a session looks like
+It does not pay when:
 
-You write, in plain prose:
+- the work is one-line fixes or throwaway scripts. Every change to files waits for your *go*. With nothing unclear that stop is one short message, but it is still a stop;
+- you want the agent to run unattended. The whole workflow is built around a person who answers.
 
-> Add a "retry exhausted" notification to the job retry queue.
+**What it costs.** More reading and answering before any code, and more tokens: the agent researches before it plans, and a fresh subagent audits the result. The audit can be switched off (`sdd-flow eval off`).
 
-Before doing anything, the agent shows you the normalized contract:
+**Where it stands.** Before 1.0. It is built by one developer and measured on their own projects: rules change between versions when a measurement says so, and the commit of each release says what was measured and how strong the proof is. Expect rough edges, and please open an issue when you hit one.
+
+## Quick start
+
+You need **Node.js 20 or newer** and **git**.
+
+```bash
+npm install --global github:zakyrion/sdd-flow
+```
+
+> Install from GitHub only. The `sdd-flow` name on the npm registry belongs to an unrelated package.
+
+Then, inside the project you want the workflow in:
+
+```bash
+sdd-flow init . --tools claude
+```
+
+Use `--tools claude`, `--tools antigravity`, or `--tools claude,antigravity`. To check the install at any time:
+
+```bash
+sdd-flow doctor .
+```
+
+Now open your agent in that project and ask for something, in your own words or through the command:
+
+```
+/sdd-flow:start Add a "retry exhausted" notification to the job retry queue
+```
+
+`init` refuses to overwrite files it does not manage, never touches your `AGENTS.md` or `CLAUDE.md`, and records a checksum of everything it installed, so `sdd-flow uninstall .` can take it all out again.
+
+## Your first task, step by step
+
+You never have to open the task files: every stop is one screen of prose in the chat. This is what happens after you ask.
+
+**1. The agent shows the contract and asks.** Before it reads or edits anything, it shows what it understood:
 
 ```clojure
 {:task :add-retry-exhausted-notice
@@ -54,237 +76,242 @@ Before doing anything, the agent shows you the normalized contract:
  :off-limits ?}   ;; unknown -> the agent must ask, not guess
 ```
 
-Reading it is easy: `:key value` pairs are facts ("its goal is…"), bare symbols like `RetryExhaustedNotice` are literal code anchors, quoted strings are plain prose, and `?` marks a hole the agent is *not allowed* to fill on its own.
+A `?` is a hole the agent is not allowed to fill by itself. Its questions arrive in one batch, numbered, each with lettered options and a number saying how likely that option is the right one:
 
-Open questions come back to you in one batch — and if the discussion runs over several rounds, the agent keeps asking the pointed follow-ups rather than guessing; "enough" ends the questions and starts the work. You answer and say **go** — the agent researches the codebase, looks for how the same problem is already solved outside your project, and comes back with its findings and the sharper questions they opened. Only after you answer those does it write the task anew — what it was, what it became, what fell off — put the plan beside it in Flows/ADD_RETRY_EXHAUSTED_NOTICE/FLOW.md, and stop; ask for one more turn if you want to think it over. Reaching outside is itself gated: a web search or another repository is named and confirmed before it happens, while documentation lookups stay open. Only a second, fresh **go** on that written plan opens implementation. When the acceptance checks pass, the task folder is archived to `Flows/Archive/` — a permanent, greppable history of what was decided and why.
-
-## Install
-
-Requirements: **Node.js >= 20** and **git**.
-
-```bash
-npm install --global github:zakyrion/sdd-flow
+```
+1. Is anything off limits?
+   A (65, simplest) nothing beyond the queue itself
+   B (35) the queue's public API must stay as it is
 ```
 
-> Install from GitHub only. The `sdd-flow` name on the npm registry belongs to an unrelated package.
+**2. You answer and say go.** `1A, go` is enough. This first *go* opens research only: the agent may read code and nothing else.
 
-Then, inside any project you want the workflow in:
+**3. It comes back with what it found.** Findings, and the sharper questions they opened, before any plan exists. Say `enough` whenever you want the questions to end.
 
-```bash
-sdd-flow init . --tools claude,antigravity
-```
+**4. It issues the task anew, with the plan.** In one message you see *was* and *became*: the task as you first put it, and the task as it stands after the code was read and your answers were given, with what fell off and what the agent added of its own. The plan stands beside it. The agent stops again.
 
-Pick `claude`, `antigravity`, or both. One-off usage without a global install also works:
+**5. You give a second go.** Only this one opens implementation, and only of what was agreed. If the scope changes on the way, the agent records the change, stops and asks.
 
-```bash
-npx --yes github:zakyrion/sdd-flow init . --tools claude
-```
+**6. The result is audited.** A fresh subagent that did not write the code checks that everything you asked for is there and nothing you did not ask for is, then whether the code is good.
 
-`init` is safe by design: it refuses to overwrite files it does not manage, never touches your `AGENTS.md` / `CLAUDE.md`, and records a checksum manifest of everything it installed.
+**7. You close the task.** `/sdd-flow:close` checks every acceptance row and moves the task folder to `Flows/Archive/`: a history you can search of what was decided and why.
 
-That promise belongs to the CLI. Writing into a document your project owns is a different actor's job — the `sdd-project-init` skill, under your explicit go, and only ever inside a marked block that `sdd-flow unlink` can remove.
+If a session dies at any point, `/sdd-flow:resume` picks the task up from its file.
 
-## Using it with Claude Code
+## What it protects you from
 
-With `--tools claude`, your project gets twelve skills and sixteen slash commands:
+| What goes wrong with agents | What sdd-flow does about it |
+| --- | --- |
+| **It runs ahead.** You describe a problem, it starts editing. | Two separate gates: a *go* for research, and a second *go*, on a written plan, for any change. |
+| **It invents scope.** Unclear points get silently "resolved". | Anything unknown is written as `?`, and a `?` must be asked about, never guessed. |
+| **It answers a question with a project.** | Your words classify each request as an *answer*, a *plan* or a *change*. The agent may not escalate the kind on its own, and a question is answered without any gate. |
+| **It forgets.** Tomorrow's session contradicts yesterday's decisions. | Every task lives in `Flows/<TASK>/FLOW.md`: request, contract, findings, decisions, plan, progress. A new session resumes from the file. |
+| **It walks in circles.** A failed approach comes back as a fresh idea. | Disproven hypotheses and dropped approaches are recorded in the task file and read before any new one is offered. |
+| **It builds the task you started with.** Fifty answers later you both mean something else. | When the questions are over the task is issued anew, *was* beside *became*, and plan, code and audit start from the new one alone. |
+| **Your own decisions stop fitting each other.** | Every answer gets a number in a decision register. On your call a fresh subagent reads the whole chain and shows where decisions clash, proven on your project's real numbers. |
+| **It answers from vibes.** | Every finding and decision carries how it was established: ran it, read the source, the documentation says so, or a hunch. A separate research pass puts sources above the model's own knowledge. |
+| **It writes code before the algorithm exists.** | A sketch skill works the algorithm out as one short document first; a lift skill recovers one from code that does not read. |
+| **You cannot judge what it wrote.** | A brief explains the code as to someone who has not opened it, and the audit checks the change against the task before you look. |
+
+## Commands inside the agent
+
+With `--tools claude` your project gets twelve skills and sixteen slash commands. Most of the time you need only the first three; the skills behind the rest also start by themselves when the conversation calls for them.
+
+**Every task**
 
 | Command | What it does |
 | --- | --- |
-| `/sdd-flow:start <request>` | Normalize the request, show the contract, collect open questions, wait for *go*. |
-| `/sdd-flow:resume` | Reload the active FLOW and continue exactly where the last session stopped. |
-| `/sdd-flow:close` | Check every acceptance meter; archive the FLOW only when all of them pass. |
-| `/sdd-flow:promote <rule>` | Lift a rule that matured in this project into the canon, delta first. |
-| `/sdd-research <question>` | Run a source-verified research pass and return a trade-off map. |
+| `/sdd-flow:start <request>` | Write the request as a contract, collect the open questions, wait for *go*. |
+| `/sdd-flow:resume` | Reload the active task and continue where the last session stopped. |
+| `/sdd-flow:close` | Check every acceptance row; archive the task only when all of them pass. |
+
+**Thinking before code**
+
+| Command | What it does |
+| --- | --- |
+| `/sdd-restate [reconcile] [task or idea]` | Issue the task anew from everything learned, *was* beside *became*. The lifecycle runs it by itself once the questions are over; you can turn it again as often as you like, just to think. With `reconcile`, your decisions are first made to fit each other. |
+| `/sdd-survey <task>` | Read what the code already says about a task, with the project's own tools first. |
+| `/sdd-research <question>` | A research pass over real sources that returns a map of trade-offs. |
 | `/sdd-sources <rules or problem>` | The light research: the primary source of every rule a design leans on, and whether a ready solution exists. |
-| `/sdd-survey <task>` | Survey the code with the project's own tools first — through its generated tool skills — grep last and only with a reason. |
-| `/sdd-tools [change\|remove\|check]` | Turn the project's search tools into generated skills, one per kind of question, and keep their registry. |
-| `/sdd-critic [audit\|conform\|record\|on\|off]` | Audit a change in one fresh subagent — conformance to the task, then quality — record a rejection, or set the eval cycle. |
-| `/sdd-distill [class]` | Distill repeated rejections of one kind into a linter, a positive rule for the author, and a short back-tested ban for the critic. |
-| `/sdd-backbrief [explain\|plan\|delta]` | Walk you through code you have not opened (`explain`), or keep FM 6-0 / ADP 6-0 shared understanding (`BRIEF.md`): pre-code Plan Backbrief and post-code SOP-vs-deviations review map. |
-| `/sdd-restate [reconcile] [task, operation or idea]` | Issue the task anew from everything learned — *was* and *became*: the same contract consolidated, with a map of the code and your answers dissolved in it — and turn the cycle again as often as you like; the lifecycle runs it by itself once the questions are over, and your agreed contract changes only on your word. With `reconcile`, your decisions are first made to fit each other: one picture of those in force (`DECISIONS.puml`), the knots between them proven on real numbers. |
-| `/sdd-review <change>` | Check a change by running the project's meters and checks against every acceptance row. |
-| `/sdd-sketch <what it is about>` | Work out a small algorithm as one Clojure document, in this session; when you agree to it, ask what happens next. |
-| `/sdd-lift [bound\|clean] <what to lift>` | Lift the algorithm out of existing code into a Clojure document a person can read — with a code map beside it, or without. |
-| `/sdd-project-init [greenfield\|mature]` | **Manual only** — bootstrap a clean project (`:greenfield`) or survey and integrate an existing project (`:mature`). |
+| `/sdd-sketch <what it is about>` | Work out a small algorithm as one document before any code. |
+| `/sdd-lift [bound\|clean] <what to lift>` | Recover the algorithm from existing code into a document a person can read. |
 
-The workflow skills trigger implicitly on normal conversation — except `sdd-project-init` (`disable-model-invocation: true`), which runs only when you invoke it directly.
+**Understanding and checking the result**
 
-## Using it with Antigravity
+| Command | What it does |
+| --- | --- |
+| `/sdd-backbrief [explain\|plan\|delta]` | Walk you through code you have not opened, or keep a short living board of a long piece of work: what is planned before the code, what differed after it. |
+| `/sdd-critic [audit\|conform\|record\|on\|off]` | Audit a change in a fresh subagent, record your rejection of a piece of code, or set what the audit runs. |
+| `/sdd-review <change>` | Run the project's own checks against every acceptance row of the task. |
+| `/sdd-distill [class]` | Turn rejections of one kind that keep repeating into a rule for the author and a short ban for the critic. |
 
-With `--tools claude,antigravity`, `sdd-flow` writes `.agents/skills.json` pointing to `.claude/skills`, so Antigravity discovers all twelve framework skills — plus any project skills in `.claude/skills` — without duplicating files. With `--tools antigravity` alone, the twelve `SKILL.md` files are installed directly into `.agents/skills/`.
+**Setting up**
 
-- **Progressive disclosure**: Antigravity loads only skill names and descriptions at startup and reads a skill's body on demand.
-- **Choice dialog**: Every gate uses Antigravity's native `ask_question` dialog with numbered questions and rated options.
+| Command | What it does |
+| --- | --- |
+| `/sdd-project-init [greenfield\|mature]` | Tell the framework what your project already has. Manual only: it never starts by itself. |
+| `/sdd-tools [change\|remove\|check]` | Turn the project's search tools into small skills, one per kind of question. |
+| `/sdd-flow:promote <rule>` | Send a rule that matured in your project up into the framework's canon. |
+
+**With Antigravity.** With `--tools claude,antigravity` the CLI writes `.agents/skills.json` pointing at `.claude/skills`, so Antigravity finds the same twelve skills with no copies. With `--tools antigravity` alone they are installed into `.agents/skills/`. Antigravity loads only the names and descriptions at startup and reads a skill on demand; every stop uses its native choice dialog.
+
+## When the work is big
+
+**Several kinds of work.** When one intent needs different kinds of work, the agent proposes an *operation*: `Flows/<OP>/OPERATION.md` holds the shared intent, the standing rules and an ordered list of sub-missions. Each has one goal and its own task file, and at most one is active. A task that is merely large stays one task.
+
+**Staying in the picture.** `/sdd-backbrief` keeps one board for the whole operation, `BRIEF.md`, written for a person: the rules in force in plain words and a small diagram of the part being changed. The name comes from military planning, where whoever carries out an order tells it back to whoever gave it.
+
+**Decisions that pile up.** `/sdd-restate reconcile` has a fresh subagent read the whole chain of your decisions, draw those in force as one picture (`DECISIONS.puml`) and show the *knots*: places where decisions that are right one by one give together what nobody chose. Each knot is proven on your project's numbers and comes with ways out.
+
+**Your own rejections become rules.** When you reject a piece of code, `/sdd-critic record` keeps your words in `.sdd-flow/rejections.md`, and the audit checks later changes against them. Five rejections of one kind are distilled into a positive rule for whoever writes the code. The author only ever sees good examples; the bad ones stay with the critic.
+
+## When there is no fast answer
+
+Some questions have only trade-offs: how to generate terrain, how to synchronize netcode, how to shape a service. `/sdd-research <question>` handles them differently from a normal answer:
+
+- **Your conditions first.** Scale, platform, budget and deadline are written down before anything is read. An option is never right in general, only inside a regime.
+- **The hunch goes on record before the search,** specific enough to be proven wrong.
+- **Sources outrank the model.** Something measured beats something reported, which beats something asserted. The agent's own knowledge ranks last.
+- **It looks for what would kill the leading option,** not for what would confirm it.
+- **You get a map, not a verdict:** for each option, what it balances, where it applies, what weakens its evidence, what it costs to build or adopt, and whether the choice can be undone. No recommendation is an allowed result.
+
+The result is a `RESEARCH_<TOPIC>.md` document beside the task. Reaching outside the project is itself gated: a web search or another repository is named and confirmed before it happens.
+
+## When the algorithm matters
+
+Both tools run in your session and end in one document, `ALGO_<NAME>.md`.
+
+`/sdd-sketch` works an algorithm out before any code: what is made, by which rule, with which structures, as a spine of one-phrase steps. The agent attacks its own draft with reasons why it will not work, and amends the file as you talk. When you agree, it asks what happens next: keep the document, write the code, or derive another form. Writing the code goes back through the gates as an ordinary task.
+
+`/sdd-lift` goes the other way, for code that exists and does not read. The agent lifts the algorithm the code actually carries out, in the words of the task, and lists bugs and loose ends separately without repairing them. `bound` adds a map from every method to the step it serves; `clean` leaves it out.
+
+Ask for a diagram or a table and you get a view derived from the document. Edit the view, and the agent carries the edit back.
+
+## Bringing it into a project that already has its own way of working
+
+sdd-flow is additive. A project that has its own entry document, its own search tools, its own acceptance commands and its own procedures keeps all of them.
+
+Run `/sdd-project-init` (`greenfield` or `mature`). On a clean project it scans the stack and proposes starter `AGENTS.md` / `CLAUDE.md` and an adapter. On an existing one it surveys what the project has and shows you, slot by slot, what it found and where each fact came from. Only after you confirm does it write `.sdd-flow/project.md`. That file is **yours**: `update` and `uninstall` never touch it.
+
+| Slot | What it tells the framework |
+| --- | --- |
+| `:entry` | where reading starts, when your project decrees an entry point |
+| `:tools` | your search and knowledge tools: what each answers, when to prefer it |
+| `:meters` | the commands that mean *done* here |
+| `:bans` | what must never be run, read or written |
+| `:ceremonies` | named procedures you already have, and when they run |
+| `:shape` | where task documents live and how their sections are arranged |
+
+The adapter points at your sources instead of copying them, and it can fill a slot but never switch a gate off. With no adapter, every skill runs on the framework's defaults.
+
+**Already running another workflow framework?** Declare `:exclusive` in the adapter. The skills then stop starting by themselves, and your explicit command decides which framework governs the turn.
+
+**Carrying a hand-edited copy of the rules?** `sdd-flow diff` compares it with the installed version rule by rule and sorts each into in sync, drifted, local only, and never copied.
 
 ## What gets installed
 
 ```
 your-project/
-├── .sdd-flow/                      # shared contract, agent-agnostic
+├── .sdd-flow/                      # the shared rules, the same for every agent
 │   ├── FLOW_CONTRACT.md            #   the lifecycle: gates, research, plan, done
-│   ├── references/
-│   │   ├── CLOJURE_NOTATION.md     #   the complete notation glossary
-│   │   ├── EXAMPLES.md             #   normalization + conditional examples
-│   │   ├── ADAPTERS.md             #   how each agent maps onto the contract
-│   │   └── PROJECT_ADAPTER.md      #   how a project declares what it already has
-│   ├── templates/
-│   │   ├── FLOW.md                 #   template for new FLOW documents
-│   │   ├── OPERATION.md            #   template for multi-mission operations (:why -> single-:goal sub-missions)
-│   │   ├── RESEARCH.md             #   template for a trade-off research document
-│   │   ├── REJECTIONS.md           #   template for negative eval memory (.sdd-flow/rejections.md)
-│   │   └── PROJECT.md              #   skeleton for your project adapter (:adapter-version 2)
-│   ├── project.md                  #   YOUR adapter — tools as orders, traps (yours; unmanaged, optional)
-│   ├── tool-skills.md              #   YOUR registry of generated tool skills (yours; unmanaged)
-│   ├── config.json                 #   your settings (yours; never overwritten)
-│   └── manifest.json               #   checksums of managed files
-├── .claude/                        # only with --tools claude
-│   ├── skills/sdd-clojure-flow/SKILL.md
-│   ├── skills/sdd-deep-research/SKILL.md
-│   ├── skills/sdd-project-init/SKILL.md
-│   ├── skills/sdd-algorithm-sketch/SKILL.md
-│   ├── skills/sdd-algorithm-lift/SKILL.md
-│   ├── skills/sdd-code-{survey,critic,distill,review}/SKILL.md
-│   ├── skills/sdd-backbrief/SKILL.md
-│   ├── skills/sdd-restate/SKILL.md
-│   ├── skills/sdd-tool-skills/SKILL.md
-│   ├── skills/tool-<question>/SKILL.md  #   YOUR generated tool skills (yours; unmanaged)
-│   ├── commands/sdd-flow/{start,resume,close,promote}.md
-│   ├── commands/sdd-{research,sources,survey,tools,sketch,critic,distill,backbrief,restate,review,lift}.md
-│   └── commands/sdd-project-init.md
+│   ├── references/                 #   the notation glossary, field reference, examples
+│   ├── templates/                  #   templates for task, operation, research documents
+│   ├── project.md                  #   YOUR adapter (optional; never overwritten)
+│   ├── rejections.md               #   YOUR rejections of code (appears when you record one)
+│   ├── tool-skills.md              #   YOUR registry of generated tool skills (appears with /sdd-tools)
+│   ├── config.json                 #   your settings (never overwritten)
+│   └── manifest.json               #   checksums of the managed files
+├── .claude/                        # with --tools claude
+│   ├── skills/sdd-*/SKILL.md       #   the twelve skills, some with examples.md beside them
+│   ├── skills/tool-*/SKILL.md      #   YOUR generated tool skills (never overwritten)
+│   └── commands/                   #   the sixteen slash commands
 ├── .agents/                        # with --tools antigravity
-│   ├── skills.json                 #   paired with claude: points at .claude/skills (zero duplication)
-│   └── skills/sdd-*/SKILL.md       #   antigravity alone: installed directly into .agents/skills/
+│   ├── skills.json                 #   with claude too: points at .claude/skills
+│   └── skills/sdd-*/SKILL.md       #   antigravity alone: installed here
 └── Flows/                          # one folder per task
     ├── <TASK>/
-    │   ├── FLOW.md                 #   every task — the contract, findings, the decision register
-    │   ├── DECISIONS.puml          #   optional picture of the decisions in force and the knots between them
-    │   └── ALGO_<NAME>.md          #   optional algorithm sketch or lift document
-    └── Archive/                    #   completed task folders
+    │   ├── FLOW.md                 #   contract, findings, decisions, plan, progress
+    │   ├── DECISIONS.puml          #   optional picture of the decisions in force
+    │   └── ALGO_<NAME>.md          #   optional algorithm document
+    └── Archive/                    #   finished tasks
 ```
 
-## Commands
+Commit `Flows/` if you want the history of decisions to travel with the code, and `.sdd-flow/` with `.claude/` if you want teammates and CI to see the same rules.
+
+## The CLI
 
 | Command | What it does |
 | --- | --- |
-| `sdd-flow init [dir] --tools antigravity,claude` | Install the shared contract and the selected adapters. |
-| `sdd-flow update [dir]` | Regenerate managed files after upgrading the package. |
-| `sdd-flow doctor [dir]` | Report missing, modified, stale, or invalid managed files. |
-| `sdd-flow diff [dir] [--file path]` | Compare your copy of the canon against the installed version. |
-| `sdd-flow unlink [dir] [--file path]` | Strip sdd-flow marked blocks from documents you own. |
-| `sdd-flow uninstall [dir]` | Remove unmodified managed files; keep your config and FLOWs. |
-| `sdd-flow lint <path> [--text]` | Check the Clojure forms of a task folder or one document: parse errors, duplicate keys, open values, malformed conditionals, `# Progress` / `# Missions` shape, and the decision register. |
-| `sdd-flow stats [dir] [--last N] [--text]` | Report pass/reject telemetry per stage — conformance, critic, owner — over `.sdd-flow/evals.edn`. |
-| `sdd-flow eval [on\|conform\|off\|status] [dir]` | Inspect or set the audit: both steps, conformance alone, or neither. |
+| `sdd-flow init [dir] --tools antigravity,claude` | Install the rules and the adapters for the agents you name. |
+| `sdd-flow update [dir]` | Bring the installed files up to the version of the package. |
+| `sdd-flow doctor [dir]` | Report missing, modified, out-of-date or invalid managed files. |
+| `sdd-flow lint <path> [--text]` | Check a task folder or one document: parse errors, duplicate keys, open values, malformed conditions, the shape of progress and sub-mission lists, and the decision register. |
+| `sdd-flow eval [on\|conform\|off\|status] [dir]` | Set what the audit runs: both steps, the conformance step alone, or nothing. |
+| `sdd-flow stats [dir] [--last N] [--text]` | Show how often changes passed or were rejected at each step. |
+| `sdd-flow diff [dir] [--file path]` | Compare your copy of the rules with the installed version. |
+| `sdd-flow unlink [dir] [--file path]` | Remove the marked blocks sdd-flow wrote into documents you own. |
+| `sdd-flow uninstall [dir]` | Remove unmodified managed files; keep your settings and task documents. |
 
-`update` and `init` fail loudly if you modified a managed file, and `--force` is the explicit way to overwrite. `uninstall` is atomic: if anything was modified, nothing is removed.
+To upgrade, install the package again and run `sdd-flow update .` in each project. `update` and `init` stop if you changed a managed file by hand; `--force` overwrites on purpose. `uninstall` is all or nothing: if anything was modified, nothing is removed.
 
-`doctor` goes further than checksums: the installed documents are themselves written in the notation, so it parses every Clojure form with a built-in reader and rejects normative prose outside the fences — the spec stays machine-checkable.
+`doctor` checks more than checksums. The installed documents are written in the notation themselves, so it parses every form in them.
 
-## Bringing it into a project that already has its own way of working
-
-sdd-flow is meant to be additive. A project that already has its own entry document, its own knowledge tools, its own acceptance commands and its own ceremonies keeps all of them — the framework adapts to those facts instead of asking the project to adapt to it.
-
-Run `/sdd-project-init` manually (`greenfield` or `mature`; if omitted, it asks which mode to run first). On a clean project (`:greenfield`) it scans stack manifests and live MCP tools, proposes starter `AGENTS.md` / `CLAUDE.md` plus a clean `.sdd-flow/project.md`, and waits. On an existing project (`:mature`) it surveys what the project already has, shows you slot by slot what it found and where each fact came from, and waits. Only after you confirm does it write `.sdd-flow/project.md` — **your** file, absent from the manifest, untouched by `update` and `uninstall`.
-
-The adapter resolves the places the canon leaves deliberately abstract:
-
-| Slot | What it resolves |
-| --- | --- |
-| `:entry` | where reading starts, when your project decrees an entry point |
-| `:tools` | your knowledge tools — what each answers, when to prefer it, when not to use it |
-| `:meters` | the commands that mean *done* here |
-| `:bans` | what must never be run, read, or written |
-| `:ceremonies` | named procedures you already have, and when they run |
-| `:shape` | where FLOW documents live and how their sections are arranged |
-
-Anything past that spine you declare freely. Two rules hold it together: the adapter **points at** your sources instead of reproducing them, and it fills abstract slots without ever switching a gate off.
-
-With no adapter present, nothing changes: every skill runs on framework defaults, byte for byte as before.
-
-**Already running another workflow framework?** Declare `:exclusive` in the adapter. Implicit invocation switches off and your explicit command decides which framework governs the turn — two behavioral frameworks loaded together do not give you a choice, they blend.
-
-**Carrying a hand-maintained copy of the canon?** `sdd-flow diff` measures it by definition name — not by markers, so it reads the copy however you arranged the prose around it — and sorts every rule into in-sync, drifted, local-only, and never-copied. Drifted is where your own residue got woven into general text: move it into the adapter. Local-only is what you invented: send it upward with `/sdd-flow:promote`, so it arrives by version from then on instead of by hand.
-
-
-## The notation in 90 seconds
+## The notation
 
 Full glossary: [`CLOJURE_NOTATION.md`](templates/core/references/CLOJURE_NOTATION.md) · examples: [`EXAMPLES.md`](templates/core/references/EXAMPLES.md)
 
 | Form | Read as | Example |
 | --- | --- | --- |
 | `{:key value}` | facts of one subject: "its key is value" | `{:task :add-notice :where Jobs.RetryQueue}` |
-| `[m1 m2]` | ordered list; in a batch, one map = one deliverable | `[{:task :a} {:task :b}]` |
+| `[m1 m2]` | ordered list; in a batch, one map is one deliverable | `[{:task :a} {:task :b}]` |
 | `#{a b}` | unordered alternatives: "one of" | `#{antigravity claude}` |
-| `:keyword` | self-evident label / verdict / enum | `:bounded-ring-log` |
-| `BareSymbol` | literal code anchor, taken verbatim | `RetryExhaustedNotice` |
-| `"string"` | plain prose; all fuzziness lives inside quotes | `"forward to the alert channel"` |
-| `70` | a literal number; a confidence percentage is an integer 0-100 | `{:option "reactive system" :confidence 70}` |
-| `?` | deliberately unknown — ask, never invent | `{:off-limits ?}` |
-| `:by-<source>` | agent proposes from the named source, user can veto | `{:name :by-naming-policy}` |
-| `(-> a b c)` | pipeline: a produces b produces c | `(-> click Event view)` |
-| `(cond t1 r1 :else d)` | branch: first true test wins | — |
-| `(when c (:then a!))` | conditional actions, no fallback | — |
-| `(and …)` / `(or …)` | condition composition, conditions only | — |
-| `(:then a1! a2!)` | ordered actions; `!` marks a mutation | `(:then (refund!) (delete!))` |
-| `^:new` / `^:optional` / `^:risky` | decoration: must be created / nice-to-have / discuss first | `^:new RetryExhaustedNotice` |
-| `;;` | comment, usually the "why" | `;; cleanup would destroy it` |
+| `:keyword` | a label, verdict or choice that explains itself | `:bounded-ring-log` |
+| `BareSymbol` | a name from the code, taken verbatim | `RetryExhaustedNotice` |
+| `"string"` | plain prose; everything fuzzy lives inside quotes | `"forward to the alert channel"` |
+| `70` | a number; a confidence is an integer from 0 to 100 | `{:option "reactive system" :confidence 70}` |
+| `?` | deliberately unknown: ask, never invent | `{:off-limits ?}` |
+| `:by-<source>` | the agent proposes from the named source, you can veto | `{:name :by-naming-policy}` |
+| `(-> a b c)` | a pipeline: a produces b produces c | `(-> click Event view)` |
+| `(cond t1 r1 :else d)` | a branch: the first true test wins | |
+| `(when c (:then a!))` | actions under a condition, no fallback | |
+| `(and …)` / `(or …)` | conditions combined | |
+| `(:then a1! a2!)` | ordered actions; `!` marks a change | `(:then (refund!) (delete!))` |
+| `^:new` / `^:optional` / `^:risky` | a mark: must be created / nice to have / discuss first | `^:new RetryExhaustedNotice` |
+| `;;` | a comment, usually the "why" | `;; cleanup would destroy it` |
 
-Why this instead of free-form Markdown specs? Three properties Markdown cannot give you: every form is **machine-parseable** (`doctor` verifies the installed docs), holes are **explicit** (`?` cannot be silently filled), and the reading is **deterministic** — one glossary, no tone to misread.
+Why this and not free-form Markdown? Three things Markdown cannot give: every form can be parsed by a machine, so `doctor` and `lint` check the documents; a hole is explicit, so `?` cannot be filled silently; and there is one glossary, so nothing depends on tone.
 
-## When there is no fast answer
-
-Some questions have no correct answer, only a pool of trade-offs: how to generate terrain, how to synchronize netcode, how to shape a service topology. Answering those from a model's own knowledge is guessing with good grammar, and taking the first article you find is barely better.
-
-`/sdd-research <question>` runs a different kind of pass:
-
-- **Your conditions first.** Scale, platform, budget, team, deadline get written down before anything is read — an option is never right in general, only right inside a regime.
-- **The hunch goes on record before the search.** Specific enough to be provable wrong, so the search can kill it. A belief written afterwards always agrees with what was found.
-- **Sources outrank the model.** Something that was measured beats something that was run and reported, which beats something merely asserted — and the agent's own knowledge ranks last, because it is a statistical squeeze of text, not an observation.
-- **Disconfirmation is a step, not a mood.** The agent searches for what would kill the leading option, not for what would confirm it.
-- **You get a map, not a verdict.** Each option carries the forces it balances, where it applies, where it has actually run, what weakens its evidence, what it buys, what it costs to build *versus* to adopt, and whether the decision is reversible. Coming back with no recommendation is an allowed result — an honest map beats a manufactured answer.
-
-The result is a `RESEARCH_<TOPIC>.md` document in the task folder (or under `Flows/` when nothing asked for it), linked from the FLOW that asked for it and archived alongside it. Reaching outside stays gated: the search area is named and confirmed first, and after the second confirmed pass the agent asks whether it may keep searching without checking in each time.
-
-`/sdd-sources` is the light mode of the same skill. It draws no map: for every rule a design leans on it finds the primary source — the book and the chapter, the official document and its section, never "the common understanding of" a principle — and for the problem itself, whether an engine feature or a library already solves it, with the cost to adopt set against the cost to build.
-
-## When the change is not small
-
-When the intent behind a request needs several different kinds of work, the agent proposes an **operation**: `Flows/<OP>/OPERATION.md` holds the shared intent, the standing rules and an ordered list of sub-missions, each with a single goal and its own FLOW. At most one is active; a finished one is archived and only its standing decisions stay. A uniform task, however large, stays one FLOW.
-
-Around it stand skills that each work alone: `/sdd-survey` before the plan, `/sdd-sources` for the rules a design leans on, `/sdd-sketch` for the algorithm, `/sdd-review` after the code. A failed review names the level it returns to: the task, the survey, the algorithm or the code.
-
-Two things hold them together. The **decision register** — `# Decisions` of the task's FLOW — gives every question its number before it is asked, and every step reads it first, so an answered question is never asked again as if new. The **tool skills** turn a project's own tools into orders the agent meets at the moment it chooses how to search: `/sdd-tools` scans what the session and the project offer and writes one small skill per kind of question.
-
-0.5.0 retired the staged cascade and 0.8.1 the short chain that replaced it: their measured cost did not pay for what they caught. What they caught best — work left out, and work nobody asked for — is now the conformance step of the audit.
-
-## When the algorithm is small — or already written
-
-Two light tools both run in your session and both end in one Clojure document, `ALGO_<NAME>.md`: a file from its first version, so it opens in a Clojure editor and survives a compacted context.
-
-`/sdd-sketch <what the algorithm is about>` works out a small algorithm before any code: what is made, by which rule, with which structures — a spine of one-phrase steps, a branch only where the algorithm really branches, and what a step reads and changes only where its phrase hides it. The agent tallies the draft by eye (a step that leaves no named state, a structure nobody uses), attacks it with a contra — why this will *not* work, with rated fixes — and amends the file as you talk. When you say the algorithm is agreed, it asks one question: keep the document, write the code, or derive another form. The code goes back through the lifecycle as an ordinary task map with the document named as a decision; the sketch itself never writes code, so it is not a way around your gates.
-
-`/sdd-lift [bound|clean] <what to lift>` goes the other way: code that exists — machine-generated, tangled, or just foreign — and does not read. The agent reads it whole and lifts the algorithm it actually carries out, in the words of the task: not the code respelled in Clojure, no step per method. It is lifted *as it is*; bugs, inaccuracies and dangling tails are flagged in a list of their own, never repaired on the way up. **Bound** adds a code map beside the algorithm — every method accounted for, the step it serves restated in place — for when you want to see how the explanation meets the real code. **Clean** leaves the map out, for when the badly written code is exactly what you want to stop looking at. The algorithm reads the same in both. The priority is you as a reader: every value is one phrase, and a detail that does not fit goes into a note or stays out. The result is the document itself — it names the revision the code was read at and promises nothing after it.
-
-In both, Clojure stays the only source. Ask for another form — a UML activity diagram, a flowchart, a table of steps — and you get a view derived from the document; edit the view, and the agent carries the edit back into the Clojure and derives the view again.
-
-## The lifecycle
+## The lifecycle at a glance
 
 ```clojure
-(-> (:request "raw user input")
-    (:normalize "explicit contract, unknowns as ?")
+(-> (:request "what you asked, in your words")
+    (:normalize "an explicit contract, unknowns as ?")
     (:confirm "your go — research only")
     (:research-1 "search, then findings and the questions they opened")
-    (:confirm "the findings gate — you answer before any plan exists")
-    (:research-2 "what your answers opened; collapses when they open nothing")
-    (:plan "steps, risks, acceptance meters")
-    (:confirm "your fresh go — implementation")
+    (:confirm "you answer before any plan exists")
+    (:research-2 "what your answers opened; skipped when they opened nothing")
+    (:restate "the task issued anew — was beside became")
+    (:plan "steps, risks, acceptance checks")
+    (:confirm "your second go — implementation")
     (:execute "only the confirmed scope; additions declared as they are written")
-    (:audit "conformance to the task, then the critic — per sdd-flow eval")
-    (:accept "every meter at its target")
+    (:audit "does the code hold the task, then is it good")
+    (:accept "every acceptance check at its target")
     (:archive "the task folder moves to Flows/Archive/"))
 ```
 
-If scope changes mid-flight, the agent records an amendment, stops, and asks for a fresh go. If a session dies, `/sdd-flow:resume` (or asking Antigravity to resume) reconstructs everything from the FLOW file.
+## Questions people ask first
+
+**Do I have to write Clojure?** No. You write prose; the agent writes the documents. Reading one takes the table above.
+
+**Does it send my code anywhere?** The CLI works offline and has no dependencies. What your agent sends is decided by your agent and its settings. The workflow adds one rule there: a web search or another repository is named and confirmed before the agent reaches for it.
+
+**Will it rewrite my `CLAUDE.md` or `AGENTS.md`?** The CLI never touches them. `/sdd-project-init` may add a marked block to a document you own, only after you confirm, and `sdd-flow unlink` removes it.
+
+**Which agents does it work with?** Claude Code and Antigravity.
+
+**Can I skip the gates for a small change?** No. A question gets a plain answer with no gate, but every change to files waits for your *go*. That is the point of the tool, and the reason it is a poor fit for work made of one-line fixes.
+
+**How do I take it out?** `sdd-flow uninstall .` removes what it installed and leaves your settings and your task documents.
 
 ## Development
 
@@ -294,8 +321,8 @@ cd sdd-flow
 npm test
 ```
 
-120+ tests cover the Clojure reader, document validation, the form and register checks of lint, and the full init / update / doctor / uninstall lifecycle against disposable fixtures.
+More than 140 tests cover the notation reader, the checks of `lint`, the size and wording of the skills, and the whole init / update / doctor / uninstall cycle against throwaway folders.
 
 ## License
 
-[MIT](LICENSE) — do whatever you want with it.
+[MIT](LICENSE)
