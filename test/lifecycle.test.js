@@ -1322,3 +1322,22 @@ test("no file the framework ships carries a ticket id of a project it was measur
   for (const rel of ["templates", "src", "bin", "evals", "README.md"]) await walk(rel);
   assert.deepEqual(found, []);
 });
+
+// The package took its own name in 0.10; the command keeps its first name as
+// a second one, and speaks in whichever name it was called by.
+test("the command answers to both names and its usage speaks in the one it was called by", async () => {
+  const pkgRoot = path.resolve(path.dirname(new URL(import.meta.url).pathname), "..");
+  const pkg = JSON.parse(await fs.readFile(path.join(pkgRoot, "package.json"), "utf8"));
+  assert.equal(pkg.name, "agreefirst");
+  assert.deepEqual(pkg.bin, { agreefirst: "./bin/sdd-flow.js", "sdd-flow": "./bin/sdd-flow.js" });
+
+  const { main, programName } = await import("../src/cli.js");
+  assert.equal(programName("agreefirst"), "agreefirst");
+  assert.equal(programName("sdd-flow"), "sdd-flow");
+  assert.equal(programName("sdd-flow.js"), "sdd-flow", "node bin/sdd-flow.js reads as the first name");
+  assert.equal(programName("agreefirst.cmd"), "agreefirst");
+  assert.equal(programName("something-else"), "sdd-flow");
+
+  await assert.rejects(main(["nope"], { program: "agreefirst" }), /agreefirst init \[project\]/u);
+  await assert.rejects(main(["nope"]), /sdd-flow init \[project\]/u);
+});

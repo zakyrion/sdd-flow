@@ -23,7 +23,7 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          gh release create "$GITHUB_REF_NAME" sdd-flow-*.tgz \
+          gh release create "$GITHUB_REF_NAME" agreefirst-*.tgz \
             --title "$GITHUB_REF_NAME" \
             --generate-notes \
             --verify-tag

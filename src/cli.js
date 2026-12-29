@@ -12,18 +12,27 @@ import {
 import { lint } from "./analyzer.js";
 import { OUTCOMES, recordStat, reportStats } from "./stats.js";
 
-const HELP = `Usage:
-  sdd-flow init [project] --tools antigravity,claude [--force]
-  sdd-flow update [project] [--force]
-  sdd-flow doctor [project]
-  sdd-flow diff [project] [--file path]...
-  sdd-flow unlink [project] [--file path]...
-  sdd-flow uninstall [project]
-  sdd-flow lint <path> [--text]
-  sdd-flow stats [project] [--last N] [--text]
-  sdd-flow stats <conform-pass|conform-reject|pass|critic-reject|human-pass|human-reject>
-                 [project] [:reason...] [--on tag] [--task id] [--why "text"]
-  sdd-flow eval [on|conform|off|status] [project]
+const PROGRAMS = ["agreefirst", "sdd-flow"];
+
+// The name the command was called by, as its file on PATH spells it; anything
+// else (a test, a Windows shim, node bin/sdd-flow.js) reads as sdd-flow.
+export function programName(invokedAs) {
+  const bare = String(invokedAs ?? "").replace(/\.(?:js|cmd|ps1|exe)$/iu, "");
+  return PROGRAMS.includes(bare) ? bare : "sdd-flow";
+}
+
+const helpFor = (program) => `Usage:
+  ${program} init [project] --tools antigravity,claude [--force]
+  ${program} update [project] [--force]
+  ${program} doctor [project]
+  ${program} diff [project] [--file path]...
+  ${program} unlink [project] [--file path]...
+  ${program} uninstall [project]
+  ${program} lint <path> [--text]
+  ${program} stats [project] [--last N] [--text]
+  ${program} stats <conform-pass|conform-reject|pass|critic-reject|human-pass|human-reject>
+${" ".repeat(program.length + 9)}[project] [:reason...] [--on tag] [--task id] [--why "text"]
+  ${program} eval [on|conform|off|status] [project]
 
 Commands:
   init       Install the shared contract and selected native adapters.
@@ -42,7 +51,8 @@ Notes:
   only ever inside a marked block that unlink can remove.
 `;
 
-export async function main(argv) {
+export async function main(argv, { program = "sdd-flow" } = {}) {
+  const HELP = helpFor(program);
   const parsed = parseArguments(argv);
   if (parsed.help) {
     console.log(HELP);

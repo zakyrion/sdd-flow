@@ -1,12 +1,12 @@
-# sdd-flow
+# agreefirst
 
-[![CI](https://github.com/zakyrion/sdd-flow/actions/workflows/ci.yml/badge.svg)](https://github.com/zakyrion/sdd-flow/actions/workflows/ci.yml)
+[![CI](https://github.com/zakyrion/agreefirst/actions/workflows/ci.yml/badge.svg)](https://github.com/zakyrion/agreefirst/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
 [![Node >= 20](https://img.shields.io/badge/node-%3E%3D20-brightgreen)](package.json)
 
 **A workflow for AI coding agents that makes them agree on the task before they write the code.**
 
-`sdd-flow` installs a set of rules and skills into your project. With them, an agent such as **Claude Code** or **Antigravity** stops treating a request as a cue to start editing. It writes the request down as an explicit contract, asks about what is unclear, waits for your *go*, reads the code before it plans, plans before it changes a file, and keeps all of it in a document the next session can pick up.
+`agreefirst` installs a set of rules and skills into your project. With them, an agent such as **Claude Code** or **Antigravity** stops treating a request as a cue to start editing. It writes the request down as an explicit contract, asks about what is unclear, waits for your *go*, reads the code before it plans, plans before it changes a file, and keeps all of it in a document the next session can pick up.
 
 There is no service and no account. It is Markdown files in your repository and a small CLI with no dependencies that installs and checks them. The CLI never touches the network.
 
@@ -25,7 +25,7 @@ It does not pay when:
 - the work is one-line fixes or throwaway scripts. Every change to files waits for your *go*. With nothing unclear that stop is one short message, but it is still a stop;
 - you want the agent to run unattended. The whole workflow is built around a person who answers.
 
-**What it costs.** More reading and answering before any code, and more tokens: the agent researches before it plans, and a fresh subagent audits the result. The audit can be switched off (`sdd-flow eval off`).
+**What it costs.** More reading and answering before any code, and more tokens: the agent researches before it plans, and a fresh subagent audits the result. The audit can be switched off (`agreefirst eval off`).
 
 **Where it stands.** Before 1.0. It is built by one developer and measured on their own projects: rules change between versions when a measurement says so, and the commit of each release says what was measured and how strong the proof is. Expect rough edges, and please open an issue when you hit one.
 
@@ -34,21 +34,21 @@ It does not pay when:
 You need **Node.js 20 or newer** and **git**.
 
 ```bash
-npm install --global github:zakyrion/sdd-flow
+npm install --global github:zakyrion/agreefirst
 ```
 
-> Install from GitHub only. The `sdd-flow` name on the npm registry belongs to an unrelated package.
+> Install from GitHub only: agreefirst is not published to the npm registry.
 
 Then, inside the project you want the workflow in:
 
 ```bash
-sdd-flow init . --tools claude
+agreefirst init . --tools claude
 ```
 
 Use `--tools claude`, `--tools antigravity`, or `--tools claude,antigravity`. To check the install at any time:
 
 ```bash
-sdd-flow doctor .
+agreefirst doctor .
 ```
 
 Now open your agent in that project and ask for something, in your own words or through the command:
@@ -57,7 +57,7 @@ Now open your agent in that project and ask for something, in your own words or 
 /sdd-flow:start Add a "retry exhausted" notification to the job retry queue
 ```
 
-`init` refuses to overwrite files it does not manage, never touches your `AGENTS.md` or `CLAUDE.md`, and records a checksum of everything it installed, so `sdd-flow uninstall .` can take it all out again.
+`init` refuses to overwrite files it does not manage, never touches your `AGENTS.md` or `CLAUDE.md`, and records a checksum of everything it installed, so `agreefirst uninstall .` can take it all out again.
 
 ## Your first task, step by step
 
@@ -100,7 +100,7 @@ If a session dies at any point, `/sdd-flow:resume` picks the task up from its fi
 
 ## What it protects you from
 
-| What goes wrong with agents | What sdd-flow does about it |
+| What goes wrong with agents | What agreefirst does about it |
 | --- | --- |
 | **It runs ahead.** You describe a problem, it starts editing. | Two separate gates: a *go* for research, and a second *go*, on a written plan, for any change. |
 | **It invents scope.** Unclear points get silently "resolved". | Anything unknown is written as `?`, and a `?` must be asked about, never guessed. |
@@ -189,7 +189,7 @@ Ask for a diagram or a table and you get a view derived from the document. Edit 
 
 ## Bringing it into a project that already has its own way of working
 
-sdd-flow is additive. A project that has its own entry document, its own search tools, its own acceptance commands and its own procedures keeps all of them.
+agreefirst is additive. A project that has its own entry document, its own search tools, its own acceptance commands and its own procedures keeps all of them.
 
 Run `/sdd-project-init` (`greenfield` or `mature`). On a clean project it scans the stack and proposes starter `AGENTS.md` / `CLAUDE.md` and an adapter. On an existing one it surveys what the project has and shows you, slot by slot, what it found and where each fact came from. Only after you confirm does it write `.sdd-flow/project.md`. That file is **yours**: `update` and `uninstall` never touch it.
 
@@ -206,7 +206,7 @@ The adapter points at your sources instead of copying them, and it can fill a sl
 
 **Already running another workflow framework?** Declare `:exclusive` in the adapter. The skills then stop starting by themselves, and your explicit command decides which framework governs the turn.
 
-**Carrying a hand-edited copy of the rules?** `sdd-flow diff` compares it with the installed version rule by rule and sorts each into in sync, drifted, local only, and never copied.
+**Carrying a hand-edited copy of the rules?** `agreefirst diff` compares it with the installed version rule by rule and sorts each into in sync, drifted, local only, and never copied.
 
 ## What gets installed
 
@@ -242,17 +242,17 @@ Commit `Flows/` if you want the history of decisions to travel with the code, an
 
 | Command | What it does |
 | --- | --- |
-| `sdd-flow init [dir] --tools antigravity,claude` | Install the rules and the adapters for the agents you name. |
-| `sdd-flow update [dir]` | Bring the installed files up to the version of the package. |
-| `sdd-flow doctor [dir]` | Report missing, modified, out-of-date or invalid managed files. |
-| `sdd-flow lint <path> [--text]` | Check a task folder or one document: parse errors, duplicate keys, open values, malformed conditions, the shape of progress and sub-mission lists, and the decision register. |
-| `sdd-flow eval [on\|conform\|off\|status] [dir]` | Set what the audit runs: both steps, the conformance step alone, or nothing. |
-| `sdd-flow stats [dir] [--last N] [--text]` | Show how often changes passed or were rejected at each step. |
-| `sdd-flow diff [dir] [--file path]` | Compare your copy of the rules with the installed version. |
-| `sdd-flow unlink [dir] [--file path]` | Remove the marked blocks sdd-flow wrote into documents you own. |
-| `sdd-flow uninstall [dir]` | Remove unmodified managed files; keep your settings and task documents. |
+| `agreefirst init [dir] --tools antigravity,claude` | Install the rules and the adapters for the agents you name. |
+| `agreefirst update [dir]` | Bring the installed files up to the version of the package. |
+| `agreefirst doctor [dir]` | Report missing, modified, out-of-date or invalid managed files. |
+| `agreefirst lint <path> [--text]` | Check a task folder or one document: parse errors, duplicate keys, open values, malformed conditions, the shape of progress and sub-mission lists, and the decision register. |
+| `agreefirst eval [on\|conform\|off\|status] [dir]` | Set what the audit runs: both steps, the conformance step alone, or nothing. |
+| `agreefirst stats [dir] [--last N] [--text]` | Show how often changes passed or were rejected at each step. |
+| `agreefirst diff [dir] [--file path]` | Compare your copy of the rules with the installed version. |
+| `agreefirst unlink [dir] [--file path]` | Remove the marked blocks agreefirst wrote into documents you own. |
+| `agreefirst uninstall [dir]` | Remove unmodified managed files; keep your settings and task documents. |
 
-To upgrade, install the package again and run `sdd-flow update .` in each project. `update` and `init` stop if you changed a managed file by hand; `--force` overwrites on purpose. `uninstall` is all or nothing: if anything was modified, nothing is removed.
+To upgrade, install the package again and run `agreefirst update .` in each project. `update` and `init` stop if you changed a managed file by hand; `--force` overwrites on purpose. `uninstall` is all or nothing: if anything was modified, nothing is removed.
 
 `doctor` checks more than checksums. The installed documents are written in the notation themselves, so it parses every form in them.
 
@@ -305,19 +305,33 @@ Why this and not free-form Markdown? Three things Markdown cannot give: every fo
 
 **Does it send my code anywhere?** The CLI works offline and has no dependencies. What your agent sends is decided by your agent and its settings. The workflow adds one rule there: a web search or another repository is named and confirmed before the agent reaches for it.
 
-**Will it rewrite my `CLAUDE.md` or `AGENTS.md`?** The CLI never touches them. `/sdd-project-init` may add a marked block to a document you own, only after you confirm, and `sdd-flow unlink` removes it.
+**Will it rewrite my `CLAUDE.md` or `AGENTS.md`?** The CLI never touches them. `/sdd-project-init` may add a marked block to a document you own, only after you confirm, and `agreefirst unlink` removes it.
 
 **Which agents does it work with?** Claude Code and Antigravity.
 
+**Why do the folder and the commands say `sdd`?** Until 0.9 the project was called `sdd-flow`, for spec-driven development. The package took a name of its own in 0.10; the `.sdd-flow/` folder, the `sdd-*` skills and the slash commands keep the old prefix, and the CLI still answers to `sdd-flow` as well, so nothing changes in a project that already uses it.
+
+**I have `sdd-flow` installed. How do I move over?** Remove the old global package first, because both provide the `sdd-flow` command and npm will not install one over the other:
+
+```bash
+npm uninstall --global sdd-flow
+```
+
+```bash
+npm install --global github:zakyrion/agreefirst
+```
+
+Then run `agreefirst update .` in each project. Its files, your settings and your task documents stay where they are.
+
 **Can I skip the gates for a small change?** No. A question gets a plain answer with no gate, but every change to files waits for your *go*. That is the point of the tool, and the reason it is a poor fit for work made of one-line fixes.
 
-**How do I take it out?** `sdd-flow uninstall .` removes what it installed and leaves your settings and your task documents.
+**How do I take it out?** `agreefirst uninstall .` removes what it installed and leaves your settings and your task documents.
 
 ## Development
 
 ```bash
-git clone https://github.com/zakyrion/sdd-flow.git
-cd sdd-flow
+git clone https://github.com/zakyrion/agreefirst.git
+cd agreefirst
 npm test
 ```
 

@@ -1,10 +1,11 @@
 {
-  "name": "sdd-flow",
-  "version": "0.9.3",
+  "name": "agreefirst",
+  "version": "0.10.0",
   "private": true,
-  "description": "Spec-Driven Development workflow for AI coding agents (Claude Code and Antigravity): every request becomes an explicit contract with a gated Research -> Plan -> Execute lifecycle and a persistent FLOW document.",
+  "description": "A workflow for AI coding agents (Claude Code and Antigravity) that makes them agree on the task before they write the code: an explicit contract, a gated Research -> Plan -> Execute lifecycle and a persistent FLOW document. Formerly sdd-flow.",
   "type": "module",
   "bin": {
+    "agreefirst": "./bin/sdd-flow.js",
     "sdd-flow": "./bin/sdd-flow.js"
   },
   "scripts": {
@@ -25,11 +26,11 @@
   "author": "Serhii Kharsun <zakyrion@gmail.com> (https://github.com/zakyrion)",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/zakyrion/sdd-flow.git"
+    "url": "git+https://github.com/zakyrion/agreefirst.git"
   },
-  "homepage": "https://github.com/zakyrion/sdd-flow#readme",
+  "homepage": "https://github.com/zakyrion/agreefirst#readme",
   "bugs": {
-    "url": "https://github.com/zakyrion/sdd-flow/issues"
+    "url": "https://github.com/zakyrion/agreefirst/issues"
   },
   "keywords": [
     "claude-code",
