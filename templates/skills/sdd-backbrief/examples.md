@@ -1,24 +1,21 @@
-# Example: decision table and contradiction catch
+# Example: rules in force, bad and good
 
 ```clojure
-;; bad — chronological opaque references; a stale rule from mission 1 quietly contradicts mission 4
+;; bad — the order they were taken in, by number; the reader has to open the register to learn what holds
 {:standing-decided {:loader "use shared BaseLoader (decisions 3, 7, 11)"
                     :audit "critic replies bare :pass (decision 17@2)"}}
 ```
 
 ```clojure
-;; good — flat topic rows in plain words; contradiction caught BEFORE code is written
-{:active-decisions
+;; good — section 2 of BRIEF.md: one row per topic, the rule and its why in plain words, taken from the restated contract
+{:rules-in-force
  [{:topic "Loader shape"
    :rule "One standalone loader class per config; no shared base class"
-   :why "Keeps per-config lifecycle explicit without generic-base indirection"
-   :supersedes "decision #3 (early BaseLoader draft)"}
+   :why "Keeps per-config lifecycle explicit without generic-base indirection"}
   {:topic "Asset release"
    :rule "Copy primitive fields and release asset in finally; retain handle until OnDestroy only when holding live sub-asset refs"
-   :why "Prevents dangling GPU texture/prefab handles while freeing pure data configs"}
-  {:topic "Conflict flagged for commander"
-   :conflict "Standing rule :audit still demands bare :pass, but sdd-flow 0.8.3 audit returns {:conform :critic}"
-   :question "1A (95): update standing :audit rule to {:conform :critic} (:supersedes #17)"}]}
+   :why "Prevents dangling GPU texture/prefab handles while freeing pure data configs"}]
+ :a-clash-seen-while-writing "not settled here — said to the owner in one line, with the offer of /sdd-restate reconcile"}
 ```
 
 # Example: maneuver slice diagram, bad and good

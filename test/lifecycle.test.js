@@ -471,9 +471,11 @@ test("retired cascade, structure, and translation skills and commands are not in
       ".claude/skills/sdd-cascade",
       ".claude/skills/sdd-code-structure",
       ".claude/skills/sdd-code-translation",
+      ".claude/skills/sdd-reconcile",
       ".claude/commands/sdd-cascade.md",
       ".claude/commands/sdd-structure.md",
       ".claude/commands/sdd-translate.md",
+      ".claude/commands/sdd-reconcile.md",
     ]) {
       await assertMissing(path.join(root, retired));
     }
@@ -485,9 +487,11 @@ test("retired cascade, structure, and translation skills and commands are not in
       ".claude/skills/sdd-cascade/SKILL.md",
       ".claude/skills/sdd-code-structure/SKILL.md",
       ".claude/skills/sdd-code-translation/SKILL.md",
+      ".claude/skills/sdd-reconcile/SKILL.md",
       ".claude/commands/sdd-cascade.md",
       ".claude/commands/sdd-structure.md",
       ".claude/commands/sdd-translate.md",
+      ".claude/commands/sdd-reconcile.md",
     ];
     for (const file of legacyFiles) {
       const content = "# legacy\n\n```clojure\n{:legacy true}\n```\n";
@@ -506,6 +510,7 @@ test("retired cascade, structure, and translation skills and commands are not in
       ".claude/skills/sdd-cascade",
       ".claude/skills/sdd-code-structure",
       ".claude/skills/sdd-code-translation",
+      ".claude/skills/sdd-reconcile",
     ]) {
       await assertMissing(path.join(root, emptyDir));
     }
@@ -648,38 +653,26 @@ const ALGORITHM_SKILLS = [
     command: "sdd-backbrief",
     markers: [
       "name: sdd-backbrief",
+      "# Reader",
+      "# Explain",
       "# Board",
       "# Plan",
       "# Delta",
-      "# Sync",
       "# Tell",
       "(def human-board",
       "(def plan-backbrief",
       "(def delta-backbrief",
-      "(def sync-backbrief",
       "BRIEF.md",
-      ":supersedes",
+      ":stitch",
+      ":told {:bad",
+      ":no-flow",
       "<= 8",
     ],
     companionExamples: [
-      "# Example: decision table and contradiction catch",
+      "# Example: rules in force, bad and good",
       "# Example: maneuver slice diagram, bad and good",
       "# Example: Plan Backbrief and cognitive batch cap",
       "# Example: Execution Delta-Backbrief for human review",
-    ],
-  },
-  {
-    skill: "sdd-reconcile",
-    command: "sdd-reconcile",
-    markers: [
-      "name: sdd-reconcile",
-      "# Reconcile",
-      "# Decision map",
-      "# Tell",
-      "(def reconcile",
-      "(def decision-map",
-      "DECISIONS.puml",
-      ":supersedes",
     ],
   },
   {
@@ -688,14 +681,40 @@ const ALGORITHM_SKILLS = [
     markers: [
       "name: sdd-restate",
       "# Turn",
-      "# Statement",
+      "# Reconcile",
+      "# Decision map",
+      "# Consolidate",
       "# Tell",
       "# Write",
       "(def turn",
       "(def think",
-      "(def statement",
+      "(def reconcile",
+      "(def decision-map",
+      ":operation \"an operation is one large thing cut into sub-missions",
+      "(def consolidate",
+      ":order \"from the product down",
+      "lifted from # Findings",
+      "a confirmed answer does not outrank this",
       "(def write",
+      "DECISIONS.puml",
+      ":closed-by",
       ":fell-off",
+      ":where \"the map of the code after the task",
+      ":dissolved",
+      ":comes \"each part that comes names work nobody does today",
+      ":change :comes",
+      ":supersedes",
+      ":told [{:case",
+      "# Restated draft",
+      ":own-stop",
+      ":one-block-at-a-time",
+    ],
+    companionExamples: [
+      "# Example: one idea turned until it settled",
+      "# Example: # Confirmed contract before and after sdd-restate",
+      "# Example: knots proven in numbers",
+      "# Example: DECISIONS.puml sample",
+      "(def decision-map-pages",
     ],
   },
 ];
@@ -706,7 +725,7 @@ test("every skill that stops for the owner tells it as the owner's brief", async
   await withFixture(async (root) => {
     await initProject(root, ["claude"]);
     const read = (skill) => fs.readFile(path.join(root, `.claude/skills/${skill}/SKILL.md`), "utf8");
-    for (const skill of ["sdd-code-survey", "sdd-algorithm-sketch", "sdd-algorithm-lift", "sdd-code-distill", "sdd-backbrief", "sdd-reconcile", "sdd-restate", "sdd-tool-skills", "sdd-deep-research", "sdd-project-init"]) {
+    for (const skill of ["sdd-code-survey", "sdd-algorithm-sketch", "sdd-algorithm-lift", "sdd-code-distill", "sdd-backbrief", "sdd-restate", "sdd-tool-skills", "sdd-deep-research", "sdd-project-init"]) {
       const text = await read(skill);
       assert.ok(text.includes(":owner {:brief"), `${skill} carries no copy of the owner's brief`);
       assert.ok(text.includes("«1A, 2B, 3 — as you propose»"), `${skill} does not state the answer form`);
@@ -733,14 +752,23 @@ test("the task is written anew between the last answer and the plan, and the aud
     const contract = await read(".sdd-flow/FLOW_CONTRACT.md");
     inOrder(contract, ["(def research-passes\n", "(def restated-task\n", "(def plan\n", ":requires #{:restated-task :plan"], "the contract");
     assert.ok(contract.includes(":source-precedence [:contract-as-last-restated"), "the first wording must not outrank the new one");
+    assert.ok(contract.includes("# Confirmed contract changes only on the owner's word"), "the agreed contract must not be rewritten before the owner's word");
+    assert.ok(lifecycle.includes("# Restated draft"), "the lifecycle must know where an unanswered restatement waits");
 
     for (const template of ["FLOW", "OPERATION"]) {
       assert.ok((await read(`.sdd-flow/templates/${template}.md`)).includes(":was ^:optional"), `${template}.md has no place for the turns`);
     }
 
     const critic = await read(".claude/skills/sdd-code-critic/SKILL.md");
-    assert.ok(critic.includes("a contract that carries :was"), "the audit must take a restated contract alone");
-    assert.ok(critic.includes("only when the contract carries no :was"), "an answer that fell off must not come back as a missing item");
+    assert.ok(critic.includes("a contract that carries :was was issued anew"), "the audit must take a contract issued anew as whole");
+    assert.ok(critic.includes("the entry the last turn's :closed-by names"), "the audit must still read the answers given after the owner's word");
+    assert.ok(critic.includes("with no :closed-by on the last turn"), "a turn with no closing number must fall back to every confirmed answer");
+    assert.ok(contract.includes(":consolidated \"every key written again"), "the contract must say that a restatement is a consolidation, not a retelling");
+    for (const template of ["FLOW"]) {
+      const text = await read(`.sdd-flow/templates/${template}.md`);
+      assert.ok(text.includes(":read ^:optional") && text.includes(":change #{:stays :changes :comes :goes}"), `${template}.md has no place for the map of the code and what to read`);
+    }
+    assert.ok(contract.includes(":reconstruct #{:confirmed-contract :restated-draft"), "a resume must see a restatement that still waits for the owner");
   });
 });
 
@@ -755,10 +783,20 @@ for (const { skill, command, markers, companionExamples } of ALGORITHM_SKILLS) {
       for (const marker of markers) {
         assert.ok(text.includes(marker), `${skill} SKILL.md missing ${marker}`);
       }
+      // The critic's examples are criteria of its audit subagent, handed over at the critic step (opened in 45 of 55 real runs);
+      // the session that launches the audit may be the one that wrote the code and must not read them.
+      const hasExamples = skill !== "sdd-code-critic" && await fs
+        .access(path.join(root, `.claude/skills/${skill}/examples.md`))
+        .then(() => true, () => false);
+      // An examples file named only in a description line was opened in 1 of 9 real runs; the glossary, under :requires, in 7 of 9.
+      const requires = hasExamples
+        ? ':requires [".sdd-flow/references/CLOJURE_NOTATION.md" "examples.md beside this file"]'
+        : ':requires [".sdd-flow/references/CLOJURE_NOTATION.md"]';
       assert.ok(
-        text.includes(':requires [".sdd-flow/references/CLOJURE_NOTATION.md"]'),
-        `${skill} is a light skill — its # Load requires the glossary and nothing else`,
+        text.includes(requires),
+        `${skill} is a light skill — its # Load requires the glossary${hasExamples ? " and its own examples" : ""}, and nothing else`,
       );
+      assert.ok(!hasExamples || !text.includes("the glossary is the only"), `${skill} must not tell the agent that its examples are optional`);
       assert.ok(text.length <= 15 * 1024, `${skill} must stay under 15 KB, it is ${text.length} bytes`);
       const commandText = await fs.readFile(
         path.join(root, `.claude/commands/${command}.md`),
@@ -1175,6 +1213,7 @@ test("every canonical example document lints with zero errors and leaks no Fanta
       ".claude/skills/sdd-code-critic/examples.md",
       ".claude/skills/sdd-code-distill/examples.md",
       ".claude/skills/sdd-backbrief/examples.md",
+      ".claude/skills/sdd-restate/examples.md",
     ];
     for (const rel of exampleTargets) {
       const result = await lint(path.join(root, rel));
@@ -1261,4 +1300,25 @@ test("generator translation examples stay purely positive while sdd-code-critic 
     await uninstallProject(root);
     assert.equal(await fs.readFile(rejectionsPath, "utf8"), customLog);
   });
+});
+
+// The framework is measured on real projects and carries none of them: a
+// ticket id of somebody's tracker is the cheapest sign that a piece of a
+// project came along with a lesson learned there.
+test("no file the framework ships carries a ticket id of a project it was measured on", async () => {
+  const pkgRoot = path.resolve(path.dirname(new URL(import.meta.url).pathname), "..");
+  const ticket = /\b(?!(?:UTF|SHA|ISO|RFC|MD|ES|HTTP|TLS)-)[A-Z]{2,6}-[0-9]{1,5}\b/gu;
+  const found = [];
+  async function walk(rel) {
+    const abs = path.join(pkgRoot, rel);
+    const stat = await fs.stat(abs);
+    if (stat.isDirectory()) {
+      for (const name of await fs.readdir(abs)) await walk(path.join(rel, name));
+      return;
+    }
+    if (!/\.(?:md|js|json|ya?ml)$/u.test(rel)) return;
+    for (const match of (await fs.readFile(abs, "utf8")).matchAll(ticket)) found.push(`${rel}: ${match[0]}`);
+  }
+  for (const rel of ["templates", "src", "bin", "evals", "README.md"]) await walk(rel);
+  assert.deepEqual(found, []);
 });

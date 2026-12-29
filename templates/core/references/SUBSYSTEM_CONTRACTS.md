@@ -155,39 +155,33 @@
 
 ```clojure
 (def backbrief
-  {:is "ADP 6-0 / FM 6-0 shared-understanding discipline across long FLOWs and Operations — code told to an owner who has not opened it (:explain), pre-code Plan Backbrief (:plan), post-code Execution Delta-Backbrief (:delta), and mid-operation decision-contradiction sync (:sync)"
+  {:is "ADP 6-0 / FM 6-0 shared-understanding discipline across long FLOWs and Operations — code told to an owner who has not opened it (:explain), pre-code Plan Backbrief in the same stop as the restated task (:plan), and post-code Execution Delta-Backbrief (:delta)"
    :skill "sdd-backbrief — also reachable as /sdd-backbrief"
-   :modes #{:explain :plan :delta :sync}
-   :board "Flows/<OP>/BRIEF.md for an Operation or Flows/<TASK>/BRIEF.md for a standalone FLOW — overwritten as a scannable <= 90-second human Markdown snapshot (flat active-decisions table with :supersedes, <= 8-node single-axis maneuver slice, SOP clones vs file:line deviations and hotspots); zero Clojure EDN"
+   :modes #{:explain :plan :delta}
+   :board "Flows/<OP>/BRIEF.md for an Operation or Flows/<TASK>/BRIEF.md for a standalone FLOW — overwritten as a scannable <= 90-second human Markdown snapshot (rules in force or link to DECISIONS.puml, <= 8-node single-axis case slice, SOP clones vs file:line deviations and hotspots); zero Clojure EDN"
    :runs-in "the current session"
    :never #{"whole-state diagrams over 8 nodes or mixing DI wiring with runtime flow"
             "bare decision numbers without restating the active rule in plain words"
-            "black-box multi-file review hand-offs that hide SOP deviations"}})
-```
-
-```clojure
-(def reconcile
-  {:is "the owner's decisions made to fit each other: the whole chain of a FLOW or an Operation is read in the order it was taken, and the places where decisions that are right one by one give together what nobody chose are proven on real numbers and untied the lightest way"
-   :why "decisions are taken one at a time, days apart; without one picture the owner meets the clash in the code or in the product"
-   :skill "sdd-reconcile — also reachable as /sdd-reconcile"
-   :document "DECISIONS.puml beside OPERATION.md or FLOW.md, or the notation of the project's schemes — the decisions in force as cards, the knots between them, a page for each knot; the registers stay the only source of what was decided"
-   :runs-in "one fresh subagent for the reading and the map; the current session tells the owner and writes the answers down"
-   :never #{"a decision of the owner changed without the owner's word"
-            "a knot no case with real numbers shows"
-            "a new part of the product where a decision could be let go"}})
+            "a second stop before code beside the one sdd-restate makes"}})
 ```
 
 ```clojure
 (def restate
-  {:is "the end of a round of questions: the task written anew — was and became — from the request, the code that was read, new facts, answers and ideas"
-   :why "answers change what a task is; an agent that keeps the first wording hangs them on it and builds the old task with additions"
+  {:is "the end of a round of questions: the same contract issued anew — was and became — every key consolidated from the request, the code that was read, new facts, answers and ideas, with the map of the code in :where and the answers dissolved in the keys; and, when many decisions have piled up, those decisions first made to fit each other on real numbers (DECISIONS.puml)"
+   :why "decisions taken days apart clash on a real case, and answers change what a task is; an agent that keeps the first wording hangs them on it and builds the old task with additions"
    :skill "sdd-restate — also reachable as /sdd-restate"
-   :by {:lifecycle "by itself, every time the questions are over and no plan is written yet"
-        :owner "at will, as many turns in a row as they like, with a FLOW or without one"}
-   :document "# Confirmed contract or # Operation rewritten whole, with one :was line per turn — then the contract alone is the task for plan, code and audit"
-   :runs-in "the current session"
+   :by {:lifecycle "by itself, every time the questions are over and no plan is written yet; told in one message with the plan"
+        :owner "at will, as many turns in a row as they like, with a FLOW or without one; /sdd-restate reconcile over a long chain of decisions"}
+   :document "# Restated draft before the stop; on the owner's word # Confirmed contract or # Operation rewritten whole, with one :was turn each time; DECISIONS.puml when # Reconcile ran"
+   :stops "knots are told and answered in a stop of their own, before became is written; became and the plan share the next one"
+   :runs-in "the current session; one fresh subagent first when # Reconcile reads a long chain"
    :never #{"the old text with the answers added to it"
+            "a first guess of :where left as it stood after the code was read"
+            "an answer quoted in the contract by its number or by who gave it"
+            "a new part that names no work of its own"
+            "the contract the owner agreed to changed before their word on the new one"
             "an answer that fell off without being named"
+            "a knot no case with real numbers shows"
             "the agent's own idea shown as the owner's"}})
 ```
 

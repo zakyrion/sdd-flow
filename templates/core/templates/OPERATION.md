@@ -1,9 +1,9 @@
 # Operation
 
 ```clojure
-;; rewritten whole by sdd-restate before the next sub-mission opens
+;; before the next sub-mission opens sdd-restate puts it anew under # Restated draft; on the owner's word that replaces this whole
 {:operation :operation-id
- :was ^:optional [{:at "YYYY-MM-DD" :task "the operation before this turn, in a sentence" :turned-by "what changed it" :fell-off "what no longer holds"}]
+ :was ^:optional ? ;; [{:at "YYYY-MM-DD" :task "before this turn" :turned-by "what changed it" :fell-off "what no longer holds" :closed-by 7}] — :closed-by is the register entry with the owner's word
  :why "broader intent shared across all sub-missions"
  :where ?
  :off-limits ?

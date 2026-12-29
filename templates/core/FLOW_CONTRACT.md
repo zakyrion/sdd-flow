@@ -17,6 +17,7 @@
    :when :optional
    :pattern :optional
    :exemplars :optional
+   :read :optional
    :accept :optional})
 ```
 
@@ -173,7 +174,7 @@
    :contains #{:raw-request :confirmed-normalized-contract :plan :findings :research-document
                :decisions :disproven :attempted :added :progress :acceptance :resume-context}
    :progress-keys "closed schema (:status :completed :current :remaining :stage :variant :mode :next :next-invocation :blocker :blocked-by :operation :active-mission :resume-context) — enforced by :form/progress-shape"
-   :satellites "BRIEF.md (human shared-understanding board), DECISIONS.puml (the decisions in force and the knots between them), ALGO_*, and RESEARCH_* stay reference/on-demand — never in global session-start read: always"
+   :satellites "BRIEF.md, DECISIONS.puml, ALGO_*, and RESEARCH_* stay reference/on-demand — never in global session-start read: always"
    :roles #{:cross-session-memory :change-history :execution-contract}
    :source-precedence [:contract-as-last-restated :later-confirmed-amendments :raw-request]
    :never #{"replace raw request"
@@ -194,9 +195,9 @@
                              "open only the first sub-mission Flows/<OP>/<MISSION-1>/FLOW.md")
    :inheritance "sub-missions inherit :why and # Standing decided; tactical votes stay local to the sub-mission"
    :sub-mission-close (-> "verify every # Acceptance meter of the sub-mission"
-                          "promote cross-mission invariants into # Standing decided of OPERATION.md by topic (updating superseded rules in place, never leaving bare archived decision numbers)"
-                          "move Flows/<OP>/<MISSION>/ whole to Flows/Archive/<OP>/<MISSION>/"
-                          "mark :done in # Missions; write # Operation anew (def restated-task) and open the next :pending sub-mission, or close OPERATION.md")
+                          "promote cross-mission rules into # Standing decided by topic in plain words (updating superseded ones in place)"
+                          "move Flows/<OP>/<MISSION>/ to Flows/Archive/<OP>/<MISSION>/"
+                          "mark :done in # Missions; restate # Operation (def restated-task) and open the next :pending sub-mission, or close OPERATION.md")
    :operation-close "when every # Missions entry is :done or :dropped, set # Progress :status :complete and move OPERATION.md to Flows/Archive/<OP>/OPERATION.md"
    :never #{"more than one :active sub-mission at once"
             "keeping finished sub-missions or satellite docs in active session-start"
@@ -368,11 +369,12 @@
 
 ```clojure
 (def restated-task
-  {:is "the task written anew when the questions of a round are over — was and became"
-   :from "the request, the code that was read, new facts, answers, ideas, what failed"
-   :skill "sdd-restate — the lifecycle runs it by itself every time before a plan; the owner turns the cycle again at will"
-   :written "# Confirmed contract rewritten whole, in words, with :was — from here on it alone is the task for plan, code and audit"
-   :later "an answer given afterwards goes into the contract in words too; one that changes :goal opens a new turn"
+  {:is "the same contract issued anew when the questions of a round are over — was and became — after the rules in force were tried together on one real case"
+   :consolidated "every key written again from the code that was read, the facts and the answers: :where becomes the map of the code after the task, :pattern, :exemplars and :read name what to lean on, and the answers are dissolved in the keys, not quoted"
+   :skill "sdd-restate — the lifecycle runs it by itself every time before a plan; the owner turns the cycle again at will, and /sdd-restate reconcile first makes a long chain of decisions fit (DECISIONS.puml)"
+   :draft "before the stop the new text stands under # Restated draft; # Confirmed contract changes only on the owner's word"
+   :written "on that word # Confirmed contract is replaced whole, with :was and its :closed-by (:register/was-closed-by) — from here on it alone is the task for plan, code and audit"
+   :later "an answer given afterwards stays in the register and binds — the audit reads it beside the contract; one that changes :goal opens a new turn"
    :skipped-only "nothing was asked and the search brought nothing new — say so in a line"})
 ```
 
@@ -381,8 +383,8 @@
   {:input #{:restated-task :research-findings}
    :contains #{:scope :decisions :ordered-steps :risks :acceptance}
    :questions "consolidate unresolved decisions"
-   :record "write plan and open decisions into active FLOW"
-   :backbrief "on Operation sub-missions or multi-file (> 2 files) / cross-boundary changes, run sdd-backbrief :plan (conflict check, SOP vs deviations, <= 8-node slice, BRIEF.md) before implementation go"
+   :record "write the restated draft, the plan and the open decisions into the active FLOW before stopping"
+   :backbrief "on Operation sub-missions or > 2-file / cross-boundary changes, sdd-backbrief :plan (<= 8-node case slice, SOP vs deviations, BRIEF.md) joins the same stop as sdd-restate"
    :result "ordered steps of the restated task"
    :then "wait for fresh implementation go"})
 ```
@@ -409,14 +411,15 @@
 
 ```clojure
 (def code-writing
-  {:exemplars "anchor on positive :exemplars (:patterns, :templates, {:live-code [...]}, or :none) — never feed rejections.md, its archive or :bad snippets into code generation"
-   :patterns "before writing, look through the project's positive rules — the document the adapter names under :patterns, else .sdd-flow/patterns.md — and read only the entries whose :where, or opening line in a free-form rule, covers the code being changed; they bind whatever :exemplars says"
-   :inline-threshold "keep a short linear flow (< ~35 lines where each step runs once) inline as one readable paragraph in the entry method — never invent artificial single-use pass-through helpers"
-   :state-machine "branch on state in the entry method itself (condition -> method, one line per state) with zero repeated state guards inside callees; store and poll contract operations directly"
-   :state-lifetime "values used within one step or frame stay locals or parameters — instance fields hold only state that genuinely survives across frames or steps"
-   :summaries "two-tier for RAG and symbol navigation: every declared type and public/entry method carries a concise 1-2 sentence summary where sentence one states purpose (what consumers or the product get from it) and sentence two states mechanism/contract — mechanism never replaces purpose; no <param>/<returns> bloat"
-   :added "what the code holds beyond the task — a behavior, a public contract, surviving state, a dependency, a setting — is written into # Added of the FLOW with its :why while the code is written; the audit finds additions on its own and an undeclared one is rejected as :invented"
-   :delegation "when delegating disjoint files to fresh worker subagents, pass a compact 5W brief {:who :what :when :where :why} plus positive :exemplars — never raw session chat"})
+  {:read "open what the contract's :read names before the first line"
+   :exemplars "anchor on positive :exemplars (:patterns, :templates, {:live-code [...]}, or :none) — never feed rejections.md, its archive, or bad snippets into generation"
+   :patterns "check the project's positive rules (adapter :patterns, else .sdd-flow/patterns.md) and read only entries covering the touched scope; they bind alongside :exemplars"
+   :inline-threshold "keep a short linear flow (< ~35 lines where each step runs once) inline in the entry method — no single-use pass-through helpers"
+   :state-machine "branch on state in the entry method (condition -> method) without repeated guards inside callees; poll operations directly"
+   :state-lifetime "values used within one step or frame stay locals or parameters — fields hold only state surviving across steps or frames"
+   :summaries "two-tier for RAG and symbol navigation: every declared type and public/entry method carries a 1-2 sentence summary — sentence one states purpose, sentence two states mechanism/contract; no <param>/<returns> bloat"
+   :added "any behavior, public contract, surviving state, dependency, or setting beyond the task goes into # Added with :why while writing; undeclared additions fail :conform as :invented"
+   :delegation "delegate disjoint files with a compact 5W brief {:who :what :when :where :why} plus positive :exemplars — never raw chat"})
 ```
 
 ```clojure
@@ -465,7 +468,8 @@
 ```clojure
 (def resume-contract
   {:read-first "active standalone Flows/<TASK>/FLOW.md, or Flows/<OP>/OPERATION.md + its single :active Flows/<OP>/<MISSION>/FLOW.md (or legacy Flows/FLOW_<TASK>.md)"
-   :reconstruct #{:confirmed-contract :standing-decided :missions :findings :research-document :decisions :disproven :attempted :progress :acceptance}
+   :reconstruct #{:confirmed-contract :restated-draft :standing-decided :missions :findings :research-document :decisions :disproven :attempted :progress :acceptance}
+   :restated-draft "a # Restated draft still standing in FLOW.md or OPERATION.md is a stop the owner has not answered — tell it again and wait; it is never taken for the contract"
    :validate "check current project state against FLOW and OPERATION claims"
    :never "repeat completed work or archived sub-missions"
    :then (cond

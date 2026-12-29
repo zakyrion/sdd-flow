@@ -119,8 +119,8 @@ description: Normalize prose or Clojure engineering requests into canonical Cloj
          "/sdd-sources" "the primary source of every rule a design leans on, and whether a ready solution exists"
          "/sdd-critic" "audit code in one fresh subagent — conformance to the task, then quality; or record human rejections"
          "/sdd-distill" "repeated rejections of one kind into a linter, a positive rule and a short ban"
-         "/sdd-backbrief" "code told to an owner who has not opened it (:explain), FM 6-0 Plan Backbrief, post-code SOP-vs-deviation review map (:delta), or decision-conflict sync + BRIEF.md"
-         "/sdd-reconcile" "the owner's decisions made to fit each other — one picture of those in force, the knots between them, questions by who decides"
+         "/sdd-backbrief" "code told job-before-name (:explain), or FM 6-0 Plan/Delta Backbrief on BRIEF.md"
+         "/sdd-restate" "the task written anew, was and became; with reconcile, the owner's decisions first made to fit each other (DECISIONS.puml)"
          "/sdd-review" "a change checked by the project's meters and checks"}
  :rule "each may be proposed with a rating when it fits; the owner switches it on"}
 ```
@@ -160,8 +160,8 @@ description: Normalize prose or Clojure engineering requests into canonical Cloj
                :record "research findings and the plan live in the active FLOW (or OPERATION.md), each finding carrying :verified-by and :at"
                :never "implementation"}
  :restate {:when "the questions of the round are over and no plan is written yet — every time, run by the lifecycle itself, no permission asked"
-           :skill "sdd-restate — was and became: the task written anew from the request, the code that was read, the facts, the answers and the ideas; also /sdd-restate, when the owner wants to turn the cycle again and think"
-           :stop "told in one message with the plan — the owner says go, or asks for one more turn"
+           :skill "sdd-restate — was and became: the same contract issued anew, every key consolidated from the request, the code that was read, the facts, the answers and the ideas; also /sdd-restate, when the owner wants to turn the cycle again and think"
+           :stop "the new text waits under # Restated draft and is told in one message with the plan (and sdd-backbrief :plan when it runs); on the owner's go it becomes # Confirmed contract — a draft found on resume is a stop not answered yet"
            :skipped-only "nothing was asked and the search brought nothing new — say so in a line"}
  :implementation-go {:requires #{:restated-task :plan :fresh-go :active-flow}
                      :then (execute-confirmed-scope!)}

@@ -21,12 +21,14 @@
    :audit-report {:conform "{:verdict #{:pass :reject :pending} :rows :from-code :ambiguous :discovered}"
                   :critic "{:verdict #{:pass :reject} :findings [{:file :matched :why-bad :level}]} — present only when the step ran"}
    :eval-stat "{:at :outcome #{:conform-pass :conform-reject :pass :critic-reject :human-pass :human-reject} :on [:reason ...] :task :id :why} — one-line telemetry event in .sdd-flow/evals.edn, aggregated by sdd-flow stats; :pass is the critic's; :conform-reject always carries :why"
-   :supersedes "optional integer id or vector of ids on a # Decisions entry when a newly confirmed decision replaces an earlier distinct decision's rule — caught and surfaced by sdd-backbrief and sdd-reconcile"
-   :brief-board "Flows/<OP>/BRIEF.md or Flows/<TASK>/BRIEF.md — living human-prose shared-understanding board maintained by sdd-backbrief (flat active decisions, <= 8-node maneuver slice, SOP clones vs file:line deviations)"
-   :decision-map "Flows/<OP>/DECISIONS.puml or Flows/<TASK>/DECISIONS.puml — the picture sdd-reconcile draws of the decisions in force: a card's alias is the decision's number in the register, a numbered circle is a knot, the head comments are an index for agents; what was decided stands only in the registers"
-   :was "[{:at :task :turned-by :fell-off}] on a contract or an operation — one line per turn of sdd-restate, the oldest first; where it stands the contract is the whole task, and # Request, # Decisions and # Amendments are its history"
+   :supersedes "optional integer id or vector of ids on a # Decisions entry when a newly confirmed decision replaces an earlier distinct decision's rule — written by sdd-restate"
+   :brief-board "Flows/<OP>/BRIEF.md or Flows/<TASK>/BRIEF.md — living human-prose shared-understanding board maintained by sdd-backbrief (rules in force, <= 8-node case slice, SOP clones vs file:line deviations)"
+   :decision-map "Flows/<OP>/DECISIONS.puml or Flows/<TASK>/DECISIONS.puml — the picture sdd-restate (# Reconcile) draws when many decisions piled up: cards in force aliased by register id, numbered circles for knots proven on real numbers, comment header indexing every register id"
+   :was "[{:at :task :turned-by :fell-off :closed-by int}] on a contract or an operation — one map per turn of sdd-restate, the oldest first; :fell-off names in words what no longer holds, an answer among it by its number; :closed-by is written on the owner's word on the new text and names that confirmed entry — of the register in the same file or, for a sub-mission, of its operation's in OPERATION.md (:register/was-closed-by); the contract holds the answers given before that word, and the answers and # Amendments after it bind beside it and are audited by themselves"
+   :where-map "[{:at \"file, type or folder\" :job \"what it does, in a few words\" :change #{:stays :changes :comes :goes}}] — :where of a contract after sdd-restate: the code as it stands once the task is done; a part that :comes names work nobody does today"
+   :restated-draft "# Restated draft in FLOW.md or OPERATION.md — the task written anew and not yet agreed; on the owner's word it replaces # Confirmed contract or # Operation and its section goes; found on resume, it means the stop was not answered"
    :amendment {:amendment "an :a- keyword" :received-at "the date" :raw-request "verbatim" :normalized "the IR" :confirmed "the owner's word"}
-   :authority "FLOW_CONTRACT.md, sdd-code-critic, sdd-code-review, sdd-backbrief, sdd-reconcile, and sdd-restate define the rules; this map is the reading of the keys"})
+   :authority "FLOW_CONTRACT.md, sdd-code-critic, sdd-code-review, sdd-backbrief, and sdd-restate define the rules; this map is the reading of the keys"})
 ```
 
 # Algorithm fields

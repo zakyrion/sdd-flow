@@ -25,6 +25,9 @@ export async function lint(target, options = {}) {
   splitFences(documents, fences);
   readFences(fences, diagnostics);
   checkForms(fences, templateMode, diagnostics);
+  if (!templateMode) {
+    await checkWasClosedBy(documents, fences, diagnostics);
+  }
   orderDiagnostics(documents, diagnostics);
   const report = render(diagnostics, textMode);
 
@@ -789,3 +792,117 @@ function checkAlgorithmTally(node, fence, diagnostics) {
   }
 }
 
+
+function unwrapMeta(node) {
+  return node && node.type === "metadata" ? unwrapMeta(node.value) : node;
+}
+
+// The confirmed ids of every register a set of fences holds.
+function confirmedIdsOf(fences) {
+  const confirmed = new Set();
+  let hasRegister = false;
+  for (const fence of fences) {
+    for (const form of fence.forms ?? []) {
+      walkForm(form, (node) => {
+        if (node.type !== "map" || !isRegisterEntry(node)) return;
+        hasRegister = true;
+        const status = fieldOf(node, ":status");
+        const id = integerOf(fieldOf(node, ":id"));
+        if (id !== null && status && status.type === "keyword" && status.value === ":confirmed") {
+          confirmed.add(id);
+        }
+      });
+    }
+  }
+  return { confirmed, hasRegister };
+}
+
+// An operation is one large thing cut into sub-missions, and the round of
+// questions that opens a sub-mission is answered in the operation's register.
+// A sub-mission stands at <OP>/<MISSION>/FLOW.md, so its operation is read
+// from <OP>/OPERATION.md; null when that file is out of sight.
+async function operationRegisterOf(document) {
+  const file = path.join(path.dirname(path.dirname(document.path)), "OPERATION.md");
+  if (file === document.path) return null;
+  const source = await readIfPresent(file);
+  if (source === null) return null;
+  const fences = [];
+  splitFences([{ path: file, source }], fences);
+  readFences(fences, []);
+  return confirmedIdsOf(fences);
+}
+
+// A turn of sdd-restate carries no list of answers: the contract it wrote is
+// whole. What it may carry is one number, :closed-by — the register entry
+// with the owner's word on the new text. The audit reads the answers given
+// after that entry one by one, so the number has to be a confirmed entry.
+async function checkWasClosedBy(documents, fences, diagnostics) {
+  const report = (document, fence, node, reason) =>
+    addDiagnostic(diagnostics, ":register/was-closed-by", document.path, lineOf(fence, node), reason);
+
+  for (const document of documents) {
+    const docFences = fences.filter((f) => f.document === document && f.forms);
+    const own = confirmedIdsOf(docFences);
+    const contracts = [];
+
+    for (const fence of docFences) {
+      for (const form of fence.forms) {
+        walkForm(form, (node) => {
+          if (node.type !== "map") return;
+          const task = fieldOf(node, ":task");
+          const operation = unwrapMeta(fieldOf(node, ":operation"));
+          const subject = task ?? operation;
+          const rawWas = fieldOf(node, ":was");
+          if (subject && subject.type === "keyword" && rawWas) {
+            const wasNode = unwrapMeta(rawWas);
+            if (wasNode.type === "symbol" && wasNode.value === "?") return;
+            const inOperation = Boolean(task && operation && !(operation.type === "symbol" && operation.value === "?"));
+            contracts.push({ fence, wasNode, inOperation });
+          }
+        });
+      }
+    }
+
+    for (const { fence, wasNode, inOperation } of contracts) {
+      if (wasNode.type !== "vector" || wasNode.values.length === 0) {
+        report(document, fence, wasNode, ":was on a contract or operation must be a non-empty vector of turn maps");
+        continue;
+      }
+
+      const closing = [];
+      for (const entry of wasNode.values) {
+        if (entry.type !== "map") {
+          report(document, fence, entry, "every :was turn must be a map");
+          continue;
+        }
+        const closedBy = fieldOf(entry, ":closed-by");
+        if (!closedBy) continue; // a draft still waits for the owner's word
+        const id = integerOf(closedBy);
+        if (id === null) {
+          report(document, fence, closedBy, `:closed-by holds ${canonicalize(closedBy)} instead of the integer :id of a register entry`);
+          continue;
+        }
+        closing.push({ id, node: closedBy });
+      }
+      if (closing.length === 0) continue;
+
+      // The round that opens a sub-mission is answered in its operation's
+      // register; with that file out of sight nothing can be said.
+      let confirmed = own.confirmed;
+      let hasRegister = own.hasRegister;
+      if (inOperation) {
+        const ofOperation = await operationRegisterOf(document);
+        if (ofOperation === null) continue;
+        confirmed = new Set([...own.confirmed, ...ofOperation.confirmed]);
+        hasRegister = hasRegister || ofOperation.hasRegister;
+      }
+      for (const item of closing) {
+        if (!hasRegister) {
+          report(document, fence, item.node, `:closed-by ${item.id} has no # Decisions register in this document to stand in`);
+        } else if (!confirmed.has(item.id)) {
+          report(document, fence, item.node, `:closed-by ${item.id} is not a :confirmed entry in # Decisions${inOperation ? " of this file or of its OPERATION.md" : ""}`);
+        }
+      }
+    }
+  }
+}

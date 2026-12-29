@@ -239,6 +239,77 @@ test("a task folder carrying a human-prose BRIEF.md with tables and Mermaid slic
   assert.deepEqual(fileResult.diagnostics, []);
 });
 
+test(":register/was-closed-by lets a draft wait without the number and holds it to a confirmed entry once it stands", async () => {
+  const register = [
+    "# Decisions",
+    "",
+    "```clojure",
+    '[{:id 1 :asked "q1" :status :confirmed :at "2026-12-29" :options [{:id :a :option "a" :confidence 80}] :chosen :a :verified-by "owner: 1A"}',
+    ' {:id 2 :asked "the way on" :status :confirmed :at "2026-12-29" :options [{:id :a :option "into work" :confidence 80}] :chosen :a :verified-by "owner: 2A" :supersedes 1}',
+    ' {:id 3 :asked "one more turn?" :status :open :at "2026-12-29" :options [{:id :a :option "a" :confidence 80}]}]',
+    "```",
+  ].join("\n");
+  const contract = (turns) => [
+    "# Confirmed contract",
+    "",
+    "```clojure",
+    `{:task :mail-cap :was [${turns}] :why "w" :goal "g"}`,
+    "```",
+    "",
+  ].join("\n");
+  const turn = (tail = "") => `{:at "2026-12-29" :task "old" :turned-by "data" :fell-off "the hour"${tail}}`;
+  const reasonsOf = async (text) => (await withFolder({ "FLOW.md": text }, (dir) => lint(dir))).diagnostics.map((d) => d.reason);
+
+  // A draft before the owner's word carries no number; the agreed contract names the answer that closed the turn.
+  assert.deepEqual(await reasonsOf(`${contract(turn())}${register}`), []);
+  assert.deepEqual(await reasonsOf(`${contract(turn(" :closed-by 2"))}${register}`), []);
+  assert.deepEqual(await reasonsOf(`${contract(`${turn(" :closed-by 1")} ${turn(" :closed-by 2")}`)}${register}`), []);
+
+  const open = await reasonsOf(`${contract(turn(" :closed-by 3"))}${register}`);
+  assert.ok(open.some((r) => r.includes(":closed-by 3 is not a :confirmed entry")), "an open question is not the owner's word yet");
+  const phantom = await reasonsOf(`${contract(`${turn(" :closed-by 9")} ${turn(" :closed-by 2")}`)}${register}`);
+  assert.ok(phantom.some((r) => r.includes(":closed-by 9 is not a :confirmed entry")), "an older turn is held against the register too");
+  const noRegister = await reasonsOf(contract(turn(" :closed-by 2")));
+  assert.ok(noRegister.some((r) => r.includes(":closed-by 2 has no # Decisions register")));
+  const word = await reasonsOf(`${contract(turn(' :closed-by "2A"'))}${register}`);
+  assert.ok(word.some((r) => r.includes("instead of the integer :id")));
+  const empty = await reasonsOf(`${contract("")}${register}`);
+  assert.ok(empty.some((r) => r.includes("must be a non-empty vector of turn maps")));
+});
+
+test(":register/was-closed-by reads a sub-mission's closing answer from its operation's register as well as its own", async () => {
+  const os = await import("node:os");
+  const root = await fs.mkdtemp(path.join(os.tmpdir(), "sdd-flow-op-"));
+  const fence = (heading, form) => `# ${heading}\n\n\`\`\`clojure\n${form}\n\`\`\`\n\n`;
+  const answer = (id) => `{:id ${id} :asked "q${id}" :status :confirmed :at "2026-12-24" :options [{:id :a :option "a" :confidence 80}] :chosen :a :verified-by "owner: ${id}A"}`;
+  const mission = (closedBy) =>
+    fence("Confirmed contract", `{:task :m-10 :operation :big-thing :was [{:at "2026-12-24" :task "old" :turned-by "the owner" :fell-off "none" :closed-by ${closedBy}}] :why "w" :goal "g"}`) +
+    fence("Decisions", `[${answer(1)}]`);
+  try {
+    const folder = path.join(root, "BIG", "10_MISSION");
+    await fs.mkdir(folder, { recursive: true });
+    const reasonsOf = async (text) => {
+      await fs.writeFile(path.join(folder, "FLOW.md"), text);
+      return (await lint(folder)).diagnostics.map((d) => d.reason);
+    };
+
+    // The operation's file is out of sight: nothing can be said about its numbers.
+    assert.deepEqual(await reasonsOf(mission(100)), []);
+
+    await fs.writeFile(
+      path.join(root, "BIG", "OPERATION.md"),
+      fence("Operation", '{:operation :big-thing :why "w" :result "r"}') + fence("Decisions", `[${answer(93)} ${answer(100)}]`),
+    );
+    // The round that opened the sub-mission was answered in the operation's register, and closed there by 100.
+    assert.deepEqual(await reasonsOf(mission(100)), []);
+    assert.deepEqual(await reasonsOf(mission(1)), []);
+    const phantom = await reasonsOf(mission(777));
+    assert.ok(phantom.some((r) => r.includes(":closed-by 777 is not a :confirmed entry in # Decisions of this file or of its OPERATION.md")));
+  } finally {
+    await fs.rm(root, { recursive: true, force: true });
+  }
+});
+
 test("the catalogue holds only rules that need nothing but the form", () => {
   for (const row of RULES) {
     assert.ok(/^:(reader|form|register|tally|provenance)\//u.test(row.rule), `${row.rule} is not a form rule`);

@@ -39,7 +39,7 @@ description: Audit written code in one fresh subagent — first conformance, whe
               (:critic "only after :conform passed and only when eval is on — is the code good"))
    :stop "a rejected :conform ends the audit — the critic never polishes code that does the wrong thing"
    :prompt {:opord "the task's 5W OPORD — :why, :goal, :when, :where, :off-limits"
-            :task "the confirmed contract, confirmed amendments, # Acceptance and the confirmed answers of # Decisions — copied as they stand; a contract that carries :was was written anew and holds the answers and amendments already, so it goes alone with # Acceptance; the ALGO document when the task has one"
+            :task "the confirmed contract and # Acceptance — a contract that carries :was was issued anew and holds the answers given before the owner's word on it: beside it go only the confirmed # Decisions entries of the task's own FLOW and the # Amendments recorded after that word (the entry the last turn's :closed-by names); with no :closed-by on the last turn, or no :was at all, all confirmed # Decisions and # Amendments go; the ALGO document when the task has one"
             :diff "git diff with the new untracked files, or the exact touched files — Flows/ left out, so # Added stays withheld"
             :tools "the launcher's list of lookups (def conform-tools)"
             :criteria "this skill's examples.md and .sdd-flow/rejections.md when present — read at the critic step only"}
@@ -72,7 +72,7 @@ description: Audit written code in one fresh subagent — first conformance, whe
 
 ```clojure
 (def conform
-  {:items #{":result and :goal" "each entry of :decided" "each confirmed answer in # Decisions that shapes the code and each confirmed amendment — only when the contract carries no :was" "each row of # Acceptance" "each step of the ALGO document when the task has one" "each entry of :off-limits and :skip"}
+  {:items #{":result and :goal" "each entry of :decided" "each confirmed answer in # Decisions that shapes the code (all when no :was, else only those no :was turn lists)" "each confirmed amendment recorded after the last turn" "each row of # Acceptance" "each step of the ALGO document when the task has one" "each entry of :off-limits and :skip"}
    :forward "from the task to the code — one row per item: {:item \"in the task's words\" :status #{:present :missing :partial :contradicts :off-limits :unproven :owner} :at \"file:line\" :proof #{:exists :wired :behavior} :by \"the call that showed it\"}"
    :backward (-> "list candidates from the diff already read — every added declaration, setting, dependency, new file, changed behavior; the diff holds everything added, so nothing is searched for"
                  "drop what :not-an-addition covers — the declaration line shows its visibility"

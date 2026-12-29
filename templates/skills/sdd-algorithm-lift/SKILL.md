@@ -6,10 +6,10 @@ description: Lift the algorithm out of existing code that does not read — mach
 # Load
 
 ```clojure
-{:requires [".sdd-flow/references/CLOJURE_NOTATION.md"]
+{:requires [".sdd-flow/references/CLOJURE_NOTATION.md" "examples.md beside this file"]
  :fields ".sdd-flow/references/ARTIFACT_FIELDS.md — read when writing or checking field keys"
- :examples "examples.md beside this file — read before lifting: a complete :bound lift with # Flags, # Code map, and fidelity trap pairs"
- :light "this file is the whole procedure — the glossary is the only other read"
+ :examples "what examples.md holds — a complete :bound lift with # Flags, # Code map, and fidelity trap pairs; it is half of this skill, read whole with it"
+ :light "this file and its examples are the whole procedure — nothing else is required"
  :missing (:then (stop!)
                  (tell-user! "run sdd-flow doctor ."))
  :project (when (project-adapter-present? ".sdd-flow/project.md")

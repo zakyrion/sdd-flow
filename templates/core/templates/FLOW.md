@@ -9,17 +9,18 @@
 # Confirmed contract
 
 ```clojure
-;; written before the research, then rewritten whole by sdd-restate when the questions are over — in words, never by decision numbers
+;; written before the research; sdd-restate puts the task written anew under # Restated draft, and on the owner's word it replaces this whole — every key written again, the answers dissolved in them and never quoted by number
 {:task :task-id
  :operation ^:optional ?
- :was ^:optional [{:at "YYYY-MM-DD" :task "the task before this turn, in a sentence" :turned-by "what changed it" :fell-off "what no longer holds"}]
+ :was ^:optional ? ;; [{:at "YYYY-MM-DD" :task "before this turn" :turned-by "what changed it" :fell-off "what no longer holds" :closed-by 7}] — :closed-by is the register entry with the owner's word
  :why "broader intent this local task serves"
  :goal "single local capability"
  :when ^:optional ?
- :where ?
+ :where ? ;; a first guess here; after sdd-restate the map of the code after the task: [{:at "file or type" :job "what it does" :change #{:stays :changes :comes :goes}}]
  :off-limits ?
  :pattern ^:optional PatternName
  :exemplars ^:optional #{:patterns :templates :live-code :none}
+ :read ^:optional ? ;; what to open before writing: a scheme, an ALGO document, DECISIONS.puml
  :standing-decided ^:optional ?
  :decided ?
  :do ?

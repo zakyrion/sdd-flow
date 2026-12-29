@@ -65,13 +65,13 @@ const CODE_SKILLS = [
   "sdd-code-review",
   "sdd-tool-skills",
   "sdd-backbrief",
-  "sdd-reconcile",
   "sdd-restate",
 ];
 const RETIRED_CODE_SKILLS = [
   "sdd-cascade",
   "sdd-code-structure",
   "sdd-code-translation",
+  "sdd-reconcile",
 ];
 const ALL_SKILLS = [
   "sdd-clojure-flow",
@@ -89,7 +89,6 @@ const CODE_COMMANDS = [
   "sdd-review",
   "sdd-tools",
   "sdd-backbrief",
-  "sdd-reconcile",
   "sdd-restate",
 ];
 const CLAUDE_COMMAND_FILES = [

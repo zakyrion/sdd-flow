@@ -18,8 +18,8 @@ test("every RULES row id is unique", () => {
   assert.equal(new Set(ids).size, ids.length);
 });
 
-test("RULES keeps the twenty-three form, register, tally and provenance rules and nothing of the retired schemas", () => {
-  assert.equal(RULES.length, 23);
+test("RULES keeps the twenty-four form, register, tally and provenance rules and nothing of the retired schemas", () => {
+  assert.equal(RULES.length, 24);
   for (const retired of [":schema/", ":s1/", ":s2/", ":spine/", ":slices/", ":delta/", ":converge/", ":verdict/", ":gate/"]) {
     assert.ok(!RULES.some((row) => row.rule.startsWith(retired)), `a retired rule ${retired} is still in the catalogue`);
   }
